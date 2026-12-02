@@ -5534,5 +5534,19 @@ export const SONGS = [
     ],
     "youtube_link": null,
     "soundcloud_link": null
+  },
+  {
+    "title": "We Need a Little Christmas",
+    "instrument": "guitar",
+    "artist": "Angela Lansbury",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
   }
 ];

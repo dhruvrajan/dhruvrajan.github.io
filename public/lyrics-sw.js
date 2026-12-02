@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var CACHE = "lyrics-shell-v8";
+  var CACHE = "lyrics-shell-v9";
   var SHELL = [
     "/",
     "/lyrics",
