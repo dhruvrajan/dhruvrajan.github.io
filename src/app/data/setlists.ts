@@ -201,10 +201,7 @@ export const SETLISTS = [
     ],
     "songs": [
       {
-        "title": "Cello Song"
-      },
-      {
-        "title": "Place to Be"
+        "title": "Carey"
       },
       {
         "title": "Little River"
@@ -222,19 +219,25 @@ export const SETLISTS = [
         "title": "Burden of Tomorrow"
       },
       {
+        "title": "Place to Be"
+      },
+      {
         "title": "Wind and Walls"
       },
       {
-        "title": "This Flight Tonight"
-      },
-      {
-        "title": "Where Do My Bluebird Fly"
+        "title": "The Gardener"
       },
       {
         "title": "One Brown Mouse"
       },
       {
         "title": "Salamander"
+      },
+      {
+        "title": "Tangle in This Trampled Wheat"
+      },
+      {
+        "title": "Cello Song"
       },
       {
         "title": "Magpie's Nest"
@@ -252,13 +255,10 @@ export const SETLISTS = [
         "title": "Conversation"
       },
       {
-        "title": "The Gardener"
+        "title": "Where Do My Bluebird Fly"
       },
       {
-        "title": "Tangle in This Trampled Wheat"
-      },
-      {
-        "title": "Carey"
+        "title": "This Flight Tonight"
       }
     ]
   },
@@ -269,7 +269,16 @@ export const SETLISTS = [
     ],
     "songs": [
       {
+        "title": "Blacksmith"
+      },
+      {
         "title": "Creggan White Hare"
+      },
+      {
+        "title": "Lakes of Ponchartrain"
+      },
+      {
+        "title": "Mary and the Soldier"
       },
       {
         "title": "Pat Rainey"
@@ -282,15 +291,6 @@ export const SETLISTS = [
       },
       {
         "title": "William and Davy"
-      },
-      {
-        "title": "Blacksmith"
-      },
-      {
-        "title": "Lakes of Ponchartrain"
-      },
-      {
-        "title": "Mary and the Soldier"
       }
     ]
   },
@@ -381,52 +381,52 @@ export const SETLISTS = [
     ],
     "songs": [
       {
-        "title": "The Times They Are a-Changin'"
-      },
-      {
-        "title": "Heart of Gold"
-      },
-      {
-        "title": "Teach Your Children"
-      },
-      {
         "title": "A Horse with No Name"
       },
       {
         "title": "Annie's Song"
       },
       {
-        "title": "Old Man"
-      },
-      {
-        "title": "The Weight"
+        "title": "Heart of Gold"
       },
       {
         "title": "Helplessly Hoping"
       },
       {
-        "title": "Homeward Bound"
+        "title": "Old Man"
       },
       {
-        "title": "You Can Close Your Eyes"
+        "title": "Teach Your Children"
       },
       {
-        "title": "Take Me Home, Country Roads"
+        "title": "The Times They Are a-Changin'"
       },
       {
-        "title": "Carolina in My Mind"
+        "title": "The Weight"
       },
       {
         "title": "Ventura Highway"
       },
       {
+        "title": "You Can Close Your Eyes"
+      },
+      {
+        "title": "Carolina in My Mind"
+      },
+      {
         "title": "Mrs. Robinson"
+      },
+      {
+        "title": "Take Me Home, Country Roads"
       },
       {
         "title": "Fire and Rain"
       },
       {
         "title": "Girl from the North Country"
+      },
+      {
+        "title": "Homeward Bound"
       },
       {
         "title": "The 59th Street Bridge Song (Feelin' Groovy)"
@@ -452,10 +452,28 @@ export const SETLISTS = [
     ],
     "songs": [
       {
-        "title": "The Wild Rover"
+        "title": "Let No Man Steal Your Thyme"
       },
       {
-        "title": "Willie o' Winsbury"
+        "title": "Blackwater Side"
+      },
+      {
+        "title": "Lakes of Ponchartrain"
+      },
+      {
+        "title": "Clyde Water (Guitar)"
+      },
+      {
+        "title": "Farewell to the Gold"
+      },
+      {
+        "title": "Little Pot Stove"
+      },
+      {
+        "title": "Blacksmith"
+      },
+      {
+        "title": "Fotheringay"
       },
       {
         "title": "Marrowbones"
@@ -464,13 +482,13 @@ export const SETLISTS = [
         "title": "Matty Groves"
       },
       {
-        "title": "Fotheringay"
-      },
-      {
-        "title": "Blacksmith"
-      },
-      {
         "title": "The White Cockade"
+      },
+      {
+        "title": "The Wild Rover"
+      },
+      {
+        "title": "Willie o' Winsbury"
       },
       {
         "title": "Mary and the Soldier"
@@ -482,10 +500,10 @@ export const SETLISTS = [
         "title": "Planets"
       },
       {
-        "title": "Cruel Sister"
+        "title": "Crazy Man Michael"
       },
       {
-        "title": "Crazy Man Michael"
+        "title": "Cruel Sister"
       },
       {
         "title": "Lowlands Away"
@@ -497,25 +515,7 @@ export const SETLISTS = [
         "title": "Who Knows Where the Time Goes"
       },
       {
-        "title": "Blackwater Side"
-      },
-      {
-        "title": "Lakes of Ponchartrain"
-      },
-      {
         "title": "Ploughman Lads"
-      },
-      {
-        "title": "Clyde Water (Guitar)"
-      },
-      {
-        "title": "Little Pot Stove"
-      },
-      {
-        "title": "Farewell to the Gold"
-      },
-      {
-        "title": "Let No Man Steal Your Thyme"
       }
     ]
   },
