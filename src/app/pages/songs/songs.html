@@ -1,7 +1,25 @@
 <h1 class="page-title">Songs by Artist</h1>
 
 <div class="content">
-  <p class="page-links"><a routerLink="/setlists">Sample Setlists</a></p>
+  <p class="page-links">
+    <a routerLink="/setlists">Sample Setlists</a>
+    @if (library.authenticated()) {
+      ·
+      <a routerLink="/playlists">Playlists</a>
+    } @else {
+      ·
+      <a class="lib-signin-link" [href]="library.signInHref('/songs')">Sign in</a>
+    }
+  </p>
+
+  @if (library.mutationError(); as err) {
+    <p class="lib-banner lib-banner--error" role="alert">
+      {{ err }}
+      @if (err.includes('sign in')) {
+        <a [href]="library.signInHref('/songs')">Sign in</a>
+      }
+    </p>
+  }
 
   <div class="songs-toolbar">
     <label class="songs-filter" for="songs-filter-input">
@@ -20,6 +38,35 @@
       {{ filterStatus() }}
     </p>
   </div>
+
+  @if (library.authenticated()) {
+    <div class="lib-know-filter" role="group" aria-label="Practice filter">
+      <button
+        type="button"
+        class="lib-chip"
+        [class.lib-chip--on]="knowFilter() === 'all'"
+        (click)="setKnowFilter('all')"
+      >
+        All
+      </button>
+      <button
+        type="button"
+        class="lib-chip"
+        [class.lib-chip--on]="knowFilter() === 'know'"
+        (click)="setKnowFilter('know')"
+      >
+        Know
+      </button>
+      <button
+        type="button"
+        class="lib-chip"
+        [class.lib-chip--on]="knowFilter() === 'dont_know_yet'"
+        (click)="setKnowFilter('dont_know_yet')"
+      >
+        Don't know yet
+      </button>
+    </div>
+  }
 
   <nav class="jump-nav" aria-label="Artists" id="songs-jump-nav">
     @for (group of groups(); track group.id) {
@@ -47,6 +94,7 @@
           @for (song of group.songs; track song.title + (song.artist || '')) {
             <li
               class="song-item"
+              [class.song-item--dont-know]="library.isDontKnowYet(lyricsSlug(song))"
               [attr.data-title]="song.title"
               [attr.data-artist]="song.artist || 'Unknown'"
             >
@@ -59,8 +107,14 @@
                 @if (setup(song); as bits) {
                   <span class="song-setup">{{ bits }}</span>
                 }
+                @if (library.authenticated() && library.isDontKnowYet(lyricsSlug(song))) {
+                  <span class="lib-badge">Don't know yet</span>
+                }
               </span>
-              <a class="lyrics-quick" [href]="'/lyrics/song/' + lyricsSlug(song)">Lyrics</a>
+              <span class="song-item__side">
+                <app-song-library-controls [slug]="lyricsSlug(song)" />
+                <a class="lyrics-quick" [href]="'/lyrics/song/' + lyricsSlug(song)">Lyrics</a>
+              </span>
             </li>
           }
         </ul>

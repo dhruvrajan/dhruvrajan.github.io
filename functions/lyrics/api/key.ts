@@ -3,15 +3,8 @@
  * Cloudflare Access JWT whose email is on the allowlist.
  * Never logs the passphrase. Never hardcodes it.
  */
-import {
-  accessCertsUrl,
-  emailAllowed,
-  identityEmail,
-  importRsaPublicKeyJwk,
-  parseAllowedEmails,
-  verifyAccessJwt,
-  type AccessJwtHeader,
-} from '../../../shared/access-auth';
+import { resolveAccessIdentity } from '../../_lib/access';
+import { jsonResponse, unauthorized } from '../../_lib/http';
 
 interface Env {
   LYRICS_PASSPHRASE?: string;
@@ -20,79 +13,12 @@ interface Env {
   LYRICS_ALLOWED_EMAILS?: string;
 }
 
-interface AccessJwk extends JsonWebKey {
-  kid?: string;
-}
-
-interface AccessCertsResponse {
-  keys?: AccessJwk[];
-}
-
-const NO_STORE = 'no-store, private';
-
-function jsonResponse(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': NO_STORE,
-    },
-  });
-}
-
-function unauthorized(): Response {
-  return jsonResponse({ error: 'unauthorized' }, 401);
-}
-
-async function jwksGetKey(
-  teamDomain: string,
-  header: AccessJwtHeader,
-): Promise<CryptoKey> {
-  const res = await fetch(accessCertsUrl(teamDomain), {
-    // Cache Access JWKS briefly at the edge (public certs only).
-    cf: { cacheTtl: 3600, cacheEverything: true },
-  });
-  if (!res.ok) {
-    throw new Error('Could not load Access certs');
-  }
-  const data = (await res.json()) as AccessCertsResponse;
-  const keys = Array.isArray(data.keys) ? data.keys : [];
-  const jwk =
-    (header.kid && keys.find((k) => k && k.kid === header.kid)) || keys[0];
-  if (!jwk) {
-    throw new Error('No Access signing key');
-  }
-  return importRsaPublicKeyJwk(jwk);
-}
-
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const env = context.env;
-  const passphrase = env.LYRICS_PASSPHRASE;
-  const team = env.CF_ACCESS_TEAM_DOMAIN;
-  const aud = env.CF_ACCESS_AUD;
-  const allowedCsv = env.LYRICS_ALLOWED_EMAILS;
+  const passphrase = context.env.LYRICS_PASSPHRASE;
+  if (!passphrase) return unauthorized();
 
-  if (!passphrase || !team || !aud || !allowedCsv) {
-    return unauthorized();
-  }
+  const identity = await resolveAccessIdentity(context.request, context.env);
+  if (!identity) return unauthorized();
 
-  const assertion = context.request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!assertion) {
-    return unauthorized();
-  }
-
-  try {
-    const claims = await verifyAccessJwt(assertion, {
-      audience: aud,
-      getKey: (header) => jwksGetKey(team, header),
-    });
-    const email = identityEmail(claims);
-    const allowed = parseAllowedEmails(allowedCsv);
-    if (!emailAllowed(email, allowed)) {
-      return unauthorized();
-    }
-    return jsonResponse({ passphrase }, 200);
-  } catch {
-    return unauthorized();
-  }
+  return jsonResponse({ passphrase }, 200);
 };

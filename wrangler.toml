@@ -1,0 +1,14 @@
+# Cloudflare Pages + D1 binding for the Angular music site.
+# database_id is filled for local/dev; production binding is also
+# ensured by .github/workflows/deploy-cloudflare-pages.yml.
+
+name = "dhruv-music"
+compatibility_date = "2025-11-18"
+pages_build_output_dir = "dist/dhruv-music/browser"
+
+[[d1_databases]]
+binding = "LIBRARY_DB"
+database_name = "dhruv-music-library"
+# Placeholder id for local `wrangler pages dev` / d1 local; CI looks up
+# or creates the real remote database and binds it to the Pages project.
+database_id = "00000000-0000-0000-0000-000000000001"

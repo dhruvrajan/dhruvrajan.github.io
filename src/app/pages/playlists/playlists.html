@@ -1,0 +1,154 @@
+<h1 class="page-title">Playlists</h1>
+
+<div class="content">
+  <p class="page-links">
+    <a routerLink="/songs">Songs by Artist</a>
+    ·
+    <a routerLink="/setlists">Setlists</a>
+  </p>
+
+  @if (library.mutationError(); as err) {
+    <p class="lib-banner lib-banner--error" role="alert">
+      {{ err }}
+      @if (err.includes('sign in')) {
+        <a [href]="library.signInHref('/playlists')">Sign in</a>
+      }
+    </p>
+  }
+
+  @if (!library.authenticated()) {
+    <section class="group" aria-labelledby="playlists-signin">
+      <h2 id="playlists-signin" class="group-heading">Your playlists</h2>
+      <p class="item-meta">
+        Sign in to create custom playlists and mark songs you don’t know yet. Public visitors
+        still see the full song list.
+      </p>
+      <p>
+        <a class="btn" [href]="library.signInHref('/playlists')">Sign in</a>
+      </p>
+    </section>
+  } @else {
+    <p class="item-meta lib-signed-in">Signed in as {{ library.email() }}</p>
+
+    <section class="group lib-create" aria-labelledby="create-playlist-heading">
+      <h2 id="create-playlist-heading" class="group-heading">New playlist</h2>
+      <form class="lib-create__form" (submit)="$event.preventDefault(); create()">
+        <label class="visually-hidden" for="playlist-name">Playlist name</label>
+        <input
+          id="playlist-name"
+          type="text"
+          maxlength="120"
+          placeholder="Playlist name"
+          [ngModel]="newName()"
+          (ngModelChange)="newName.set($event)"
+          name="playlistName"
+          required
+        />
+        <button type="submit" class="btn">Create</button>
+      </form>
+    </section>
+
+    <div class="lib-playlists-layout">
+      <section class="group" aria-labelledby="playlist-list-heading">
+        <h2 id="playlist-list-heading" class="group-heading">Your playlists</h2>
+        @if (library.playlists().length === 0) {
+          <p class="item-meta">No playlists yet.</p>
+        } @else {
+          <ul class="plain-list lib-playlist-index">
+            @for (pl of library.playlists(); track pl.id) {
+              <li [class.is-selected]="selectedId() === pl.id">
+                <button type="button" class="lib-playlist-index__open" (click)="select(pl.id)">
+                  <span class="item-title">{{ pl.name }}</span>
+                  <span class="item-meta"
+                    >{{ pl.songSlugs.length }}
+                    {{ pl.songSlugs.length === 1 ? 'song' : 'songs' }}</span
+                  >
+                </button>
+                <span class="lib-playlist-index__actions">
+                  <button type="button" class="btn btn--ghost" (click)="startRename(pl)">
+                    Rename
+                  </button>
+                  <button type="button" class="btn btn--ghost" (click)="remove(pl)">Delete</button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (selected(); as pl) {
+        <section class="group" [attr.aria-labelledby]="'playlist-detail-' + pl.id">
+          @if (editingId() === pl.id) {
+            <form
+              class="lib-rename"
+              (submit)="$event.preventDefault(); saveRename(pl)"
+            >
+              <label class="visually-hidden" for="rename-playlist">Rename</label>
+              <input
+                id="rename-playlist"
+                type="text"
+                maxlength="120"
+                [ngModel]="editName()"
+                (ngModelChange)="editName.set($event)"
+                name="editName"
+              />
+              <button type="submit" class="btn">Save</button>
+              <button type="button" class="btn btn--secondary" (click)="cancelRename()">
+                Cancel
+              </button>
+            </form>
+          } @else {
+            <h2 [id]="'playlist-detail-' + pl.id" class="group-heading">{{ pl.name }}</h2>
+          }
+
+          @if (pl.description) {
+            <p class="item-meta">{{ pl.description }}</p>
+          }
+
+          <ol class="song-list">
+            @for (slug of pl.songSlugs; track slug; let i = $index) {
+              <li class="lib-playlist-song">
+                <span class="song-item__main">
+                  @if (songForSlug(slug); as song) {
+                    <span class="item-title">{{ song.title }}</span>
+                    @if (song.artist) {
+                      <span class="item-meta">{{ song.artist }}</span>
+                    }
+                  } @else {
+                    <span class="item-title">{{ slug }}</span>
+                  }
+                </span>
+                <span class="lib-playlist-song__actions">
+                  <button
+                    type="button"
+                    class="btn btn--ghost"
+                    [disabled]="i === 0"
+                    (click)="moveSong(pl, slug, -1)"
+                    aria-label="Move up"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--ghost"
+                    [disabled]="i === pl.songSlugs.length - 1"
+                    (click)="moveSong(pl, slug, 1)"
+                    aria-label="Move down"
+                  >
+                    ↓
+                  </button>
+                  <a class="lyrics-quick" [href]="lyricsHref(slug)">Lyrics</a>
+                  <button type="button" class="btn btn--ghost" (click)="removeSong(pl, slug)">
+                    Remove
+                  </button>
+                </span>
+              </li>
+            } @empty {
+              <li class="item-meta">No songs in this playlist. Add them from Songs or Lyrics.</li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  }
+</div>

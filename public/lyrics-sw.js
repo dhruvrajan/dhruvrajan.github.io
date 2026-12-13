@@ -26,6 +26,10 @@
     return pathname === "/lyrics/api" || pathname.indexOf("/lyrics/api/") === 0;
   }
 
+  function isLibraryApi(pathname) {
+    return pathname === "/api" || pathname.indexOf("/api/") === 0;
+  }
+
   function isEncSong(url) {
     try {
       var u = new URL(url, self.location.origin);
@@ -61,7 +65,7 @@
       var u = new URL(url, self.location.origin);
       if (u.origin !== self.location.origin) return false;
       var p = u.pathname;
-      if (isLyricsApi(p)) return false;
+      if (isLyricsApi(p) || isLibraryApi(p)) return false;
       if (SHELL.indexOf(p) !== -1) return true;
       if (p === "/lyrics-sw.js") return true;
       if (p.indexOf("/assets/css/") === 0) return true;
@@ -183,8 +187,8 @@
       return;
     }
 
-    // Never intercept the passphrase API — network only, no cache.
-    if (isLyricsApi(pathname)) return;
+    // Never intercept passphrase or library APIs — network only, no cache.
+    if (isLyricsApi(pathname) || isLibraryApi(pathname)) return;
 
     var enc = isEncSong(req.url);
     if (!isShellAsset(req.url) && !enc) return;

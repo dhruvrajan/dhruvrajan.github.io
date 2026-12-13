@@ -20,9 +20,11 @@
   var LAYOUT_MODES = ["auto", "desktop", "touch"];
   var INSTRUMENTS = ["Guitar", "Octave mandolin", "Banjo"];
   var INSTRUMENT_KEY = "lyrics_browse_instrument_v2";
+  var KNOW_FILTER_KEY = "lyrics_browse_know_filter_v1";
 
   var api = null;
   var root = null;
+  var libUnsub = null;
   var state = {
     sort: "artist",
     query: "",
@@ -30,6 +32,7 @@
     tuningFilter: "all",
     capoFilter: "all",
     artistFilter: "all",
+    knowFilter: "all",
     stage: false,
     filtersOpen: false,
     layoutMode: "auto",
@@ -172,6 +175,9 @@
     state.recent = Array.isArray(recent) ? recent.slice(0, 40) : [];
     var setlist = storageGetJson(SETLIST_KEY, []);
     state.setlist = Array.isArray(setlist) ? setlist.slice(0, 40) : [];
+    var know = storageGet(KNOW_FILTER_KEY, "all") || "all";
+    state.knowFilter =
+      know === "know" || know === "dont_know_yet" ? know : "all";
   }
 
   function persistExpanded() {
@@ -427,6 +433,26 @@
     return i === -1 ? 9999 : i;
   }
 
+  function libraryApi() {
+    return window.DhruvLibrary || null;
+  }
+
+  function libraryAuthenticated() {
+    var lib = libraryApi();
+    return !!(lib && lib.authenticated);
+  }
+
+  function songDontKnowYet(slug) {
+    var lib = libraryApi();
+    return !!(lib && lib.isDontKnowYet && lib.isDontKnowYet(slug));
+  }
+
+  function matchesKnowFilter(slug) {
+    if (!libraryAuthenticated() || state.knowFilter === "all") return true;
+    var flagged = songDontKnowYet(slug);
+    return state.knowFilter === "dont_know_yet" ? flagged : !flagged;
+  }
+
   function filteredSongs() {
     var q = (state.query || "").trim().toLowerCase();
     return songs().filter(function (s) {
@@ -452,6 +478,7 @@
           return false;
         }
       }
+      if (!matchesKnowFilter(songSlug(s))) return false;
       return true;
     });
   }
@@ -859,6 +886,9 @@
       '<a class="lb-mode-nav__link" id="lb-mode-all" href="/lyrics">All songs</a>' +
       '<a class="lb-mode-nav__link" id="lb-mode-artists" href="/lyrics/artists">By artist</a>' +
       "</nav>" +
+      '<div id="lb-lib-host">' +
+      libraryKnowFilterHtml() +
+      "</div>" +
       '<div class="lb-bar" id="lb-bar-search">' +
       '<div class="lb-bar__grow">' +
       '<label class="visually-hidden" for="lb-search">Search songs</label>' +
@@ -1062,10 +1092,12 @@
     var setup = formatSetup(song);
     var noted = songHasNotes(slug);
     var selected = state.currentSlug === slug;
+    var dontKnow = libraryAuthenticated() && songDontKnowYet(slug);
     return (
       '<li class="lb-song-item" role="none">' +
       '<button type="button" class="lb-song' +
       (song.noLyrics ? " lb-song--no-lyrics" : "") +
+      (dontKnow ? " lb-song--dont-know" : "") +
       '" data-open-slug="' +
       escapeHtml(slug) +
       '"' +
@@ -1079,12 +1111,136 @@
       (noted
         ? '<span class="lb-note-dot" title="Has notes" aria-label="Has notes"></span>'
         : "") +
+      (dontKnow
+        ? '<span class="lib-badge">Don\'t know yet</span>'
+        : "") +
       "</span>" +
       (setup
         ? '<span class="lb-song__setup">' + escapeHtml(setup) + "</span>"
         : "") +
       "</button></li>"
     );
+  }
+
+  function libraryKnowFilterHtml() {
+    if (!libraryAuthenticated()) return "";
+    function chip(value, label) {
+      return (
+        '<button type="button" class="lib-chip' +
+        (state.knowFilter === value ? " lib-chip--on" : "") +
+        '" data-know-filter="' +
+        value +
+        '">' +
+        label +
+        "</button>"
+      );
+    }
+    return (
+      '<div class="lb-lib-bar" role="group" aria-label="Practice filter">' +
+      chip("all", "All") +
+      chip("know", "Know") +
+      chip("dont_know_yet", "Don't know yet") +
+      '<a class="lb-btn lb-btn--subtle" href="/playlists">Playlists</a>' +
+      "</div>"
+    );
+  }
+
+  function librarySongControlsHtml(slug) {
+    if (!libraryAuthenticated()) return "";
+    var lib = libraryApi();
+    var dontKnow = songDontKnowYet(slug);
+    var playlists = (lib && lib.playlists) || [];
+    var html =
+      '<div class="lb-lib-song-meta" data-lib-slug="' +
+      escapeHtml(slug) +
+      '">' +
+      '<button type="button" class="lib-chip' +
+      (dontKnow ? " lib-chip--on" : "") +
+      '" data-lib-toggle-know="' +
+      escapeHtml(slug) +
+      '" aria-pressed="' +
+      (dontKnow ? "true" : "false") +
+      '" aria-label="' +
+      (dontKnow ? "Clear don’t know yet" : "Mark don’t know yet") +
+      '">Don\'t know yet</button>' +
+      '<details class="lib-playlists">' +
+      '<summary class="lib-chip lib-chip--menu">Playlists</summary>' +
+      '<div class="lib-playlists__panel">';
+    if (!playlists.length) {
+      html +=
+        '<p class="lib-playlists__empty">No playlists yet. Create one under Playlists.</p>';
+    } else {
+      html += '<ul class="lib-playlists__list">';
+      playlists.forEach(function (pl) {
+        var checked =
+          pl.songSlugs && pl.songSlugs.indexOf(slug) !== -1 ? " checked" : "";
+        html +=
+          '<li><label class="lib-playlists__item">' +
+          '<input type="checkbox" data-lib-playlist="' +
+          escapeHtml(pl.id) +
+          '" data-lib-slug="' +
+          escapeHtml(slug) +
+          '"' +
+          checked +
+          "> <span>" +
+          escapeHtml(pl.name) +
+          "</span></label></li>";
+      });
+      html += "</ul>";
+    }
+    html += "</div></details></div>";
+    return html;
+  }
+
+  function bindLibrarySongControls(container, slug) {
+    if (!container) return;
+    var toggle = container.querySelector("[data-lib-toggle-know]");
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        var lib = libraryApi();
+        if (!lib || !lib.toggleDontKnowYet) return;
+        lib.toggleDontKnowYet(slug).catch(function () {
+          /* mutation error shown by Angular banner if present */
+        });
+      });
+    }
+    $$("[data-lib-playlist]", container).forEach(function (input) {
+      input.addEventListener("change", function () {
+        var lib = libraryApi();
+        if (!lib) return;
+        var playlistId = input.getAttribute("data-lib-playlist");
+        if (!playlistId) return;
+        var op = input.checked
+          ? lib.addToPlaylist(playlistId, slug)
+          : lib.removeFromPlaylist(playlistId, slug);
+        Promise.resolve(op).catch(function () {
+          input.checked = !input.checked;
+        });
+      });
+    });
+  }
+
+  function refreshLibraryUi() {
+    if (!root) return;
+    var barHost = $("#lb-lib-host", root);
+    if (barHost) barHost.innerHTML = libraryKnowFilterHtml();
+    bindLibraryKnowFilter(root);
+    if (state.currentSlug && els.song && !els.song.hidden) {
+      renderSongView(state.currentSlug, { details: state.currentDetails });
+    } else if (state.listMode === "index" || state.listMode === "artist") {
+      renderBrowse();
+    }
+  }
+
+  function bindLibraryKnowFilter(ctx) {
+    $$("[data-know-filter]", ctx || root).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var value = btn.getAttribute("data-know-filter") || "all";
+        state.knowFilter = value;
+        storageSet(KNOW_FILTER_KEY, value);
+        refreshLibraryUi();
+      });
+    });
   }
 
   function renderArtistIndex() {
@@ -1487,6 +1643,7 @@
         '<span class="lb-setup-line">' + escapeHtml(setup) + "</span>";
     }
     html += "</p>";
+    html += librarySongControlsHtml(slug);
     html += "</div>";
 
     html +=
@@ -1549,6 +1706,7 @@
 
     els.song.innerHTML = html;
     els.song.hidden = false;
+    bindLibrarySongControls($(".lb-lib-song-meta", els.song), slug);
 
     $("#lb-back", els.song).addEventListener("click", function () {
       flushNote(slug, meta, details);
@@ -2030,6 +2188,7 @@
     els.barSearch = $("#lb-bar-search", root);
     els.accordionTools = $("#lb-accordion-tools", root);
     els.expandActions = $("#lb-accordion-tools .lb-accordion-tools__actions", root);
+    bindLibraryKnowFilter(root);
 
     function setNotesMsg(text, kind) {
       if (!els.notesMsg) return;
@@ -2297,6 +2456,21 @@
     applyLayoutClass();
     startPrefetch();
 
+    if (libUnsub) {
+      try {
+        libUnsub();
+      } catch (e) {
+        /* ignore */
+      }
+      libUnsub = null;
+    }
+    var lib = libraryApi();
+    if (lib && typeof lib.subscribe === "function") {
+      libUnsub = lib.subscribe(function () {
+        refreshLibraryUi();
+      });
+    }
+
     var route =
       api && typeof api.parseRoute === "function" ? api.parseRoute() : null;
     if (route) {
@@ -2319,6 +2493,14 @@
     state.chordsText = null;
     state.chordsLoading = false;
     state.currentDetails = null;
+    if (libUnsub) {
+      try {
+        libUnsub();
+      } catch (e) {
+        /* ignore */
+      }
+      libUnsub = null;
+    }
     if (typeof state.unsubRoute === "function") {
       try {
         state.unsubRoute();

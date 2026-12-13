@@ -39,6 +39,11 @@ testem.log
 /typings
 __screenshots__/
 
+# Local dbmate / sqlite
+/db/*.sqlite3
+/db/*.sqlite3-*
+.d1-migrate-*.sql
+
 # System files
 .DS_Store
 Thumbs.db

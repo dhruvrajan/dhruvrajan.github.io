@@ -1,0 +1,245 @@
+/* Custom playlists + don't-know-yet controls (authenticated library) */
+
+.lib-signin-link {
+  font-size: inherit;
+}
+
+.site-nav__signin {
+  font-weight: 500;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.lib-banner {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 70%, white);
+  font-size: 0.925rem;
+}
+
+.lib-banner--error {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.lib-banner a {
+  margin-left: 0.35rem;
+}
+
+.lib-signed-in {
+  margin: 0 0 1.25rem;
+}
+
+.lib-know-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+
+.lib-chip {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 70%, white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lib-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lib-chip--on,
+.lib-chip[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.lib-chip--on:hover,
+.lib-chip[aria-pressed='true']:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+
+.lib-chip--menu {
+  list-style: none;
+}
+
+.lib-chip--menu::-webkit-details-marker {
+  display: none;
+}
+
+.lib-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  font-family: var(--font-kicker);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+  background: var(--accent-soft);
+}
+
+.lib-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.song-item__side {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-left: auto;
+}
+
+.song-item--dont-know .song-item__main {
+  opacity: 0.92;
+}
+
+.lib-playlists {
+  position: relative;
+}
+
+.lib-playlists__panel {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  min-width: 12rem;
+  max-width: min(18rem, 80vw);
+  margin-top: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--paper) 92%, white);
+  box-shadow: 0 1px 0 var(--accent);
+}
+
+.lib-playlists__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lib-playlists__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.3rem 0;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.lib-playlists__empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.lib-create__form,
+.lib-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 0.75rem;
+}
+
+.lib-create__form input,
+.lib-rename input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  font: inherit;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 70%, white);
+}
+
+.lib-playlists-layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 720px) {
+  .lib-playlists-layout {
+    grid-template-columns: minmax(12rem, 16rem) 1fr;
+    align-items: start;
+  }
+}
+
+.lib-playlist-index li {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.lib-playlist-index li.is-selected {
+  background: var(--accent-soft);
+}
+
+.lib-playlist-index__open {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0.15rem 0;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lib-playlist-index__actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.15rem;
+}
+
+.lib-playlist-song {
+  align-items: center;
+}
+
+.lib-playlist-song__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  margin-left: auto;
+}
+
+/* Lyrics browse hooks (vanilla JS injects these) */
+.lb-lib-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.lb-lib-song-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0.35rem 0 0.5rem;
+}
