@@ -30,6 +30,44 @@ describe('RepertoireService', () => {
     expect(repertoire.findSongBySlug(slug)?.title).toBe(sample.title);
   });
 
+  it('resolves every static setlist song to a catalog entry', () => {
+    const resolved = repertoire.resolveSetlists();
+    const names = resolved.map((setlist) => setlist.name);
+    expect(names).toEqual([
+      'Setlist 1 (Solo Guitar, ~1hr)',
+      'Setlist 2 (Solo Clawhammer Banjo, ~40min)',
+      'Setlist 3 (Solo Guitar, ~1hr)',
+      'Setlist 4 (British Acoustic)',
+      'Alternate Tunings (Guitar)',
+      'Octave Mandolin',
+      'Christmas',
+      'American Classics',
+      'British Folk',
+      'Cat Stevens',
+      'British Rock',
+      'Modern Folk',
+      'Singalongs',
+    ]);
+
+    for (const setlist of resolved) {
+      expect(setlist.songs.length).toBeGreaterThan(0);
+      for (const entry of setlist.songs) {
+        expect(entry.song?.title).toBe(entry.title);
+      }
+    }
+  });
+
+  it('includes themed setlists in the section payload', () => {
+    const sections = JSON.parse(repertoire.songbookSectionsJson()) as {
+      name: string;
+      titles: string[];
+    }[];
+    const christmas = sections.find((section) => section.name === 'Christmas');
+    expect(christmas?.titles.length).toBeGreaterThan(0);
+    expect(sections.map((section) => section.name)).toContain('American Classics');
+    expect(sections.map((section) => section.name)).toContain('British Folk');
+  });
+
   it('filters songs by title or artist', () => {
     const catalog = TestBed.inject(CatalogService);
     const groups = repertoire.filterArtistGroups('zzzz-no-match');
