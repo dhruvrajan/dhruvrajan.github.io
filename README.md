@@ -13,6 +13,15 @@ npm ci
 npm start
 ```
 
+For local playlist / “don’t know yet” UI against a mock API:
+
+```bash
+node scripts/mock-library-api.mjs
+npm start -- --proxy-config proxy.conf.json
+```
+
+Set `MOCK_AUTH=0` on the mock server to exercise the signed-out chrome.
+
 ## Production build
 
 ```bash
@@ -23,6 +32,44 @@ Static output: `dist/dhruv-music/browser/`
 
 Includes `public/_redirects` (`/* /index.html 200`) for SPA deep links on Cloudflare Pages.
 Deploy workflow: `.github/workflows/deploy-cloudflare-pages.yml`.
+
+## Library (D1 playlists)
+
+Custom playlists and per-song `dont_know_yet` flags live in Cloudflare D1
+(`dhruv-music-library`, binding `LIBRARY_DB`). Schema is managed with
+[dbmate](https://github.com/amacneil/dbmate) migrations under `db/migrations/`
+(all SQL lowercase). The deploy workflow applies pending `-- migrate:up`
+sections to remote D1 and records versions in `schema_migrations`.
+
+Local dbmate (requires the `dbmate` binary on your `PATH`):
+
+```bash
+npm run db:up      # sqlite file at db/library.sqlite3
+npm run db:status
+```
+
+`db/schema.sql` is maintained in all-lowercase alongside migrations (`dbmate up` uses `--no-dump-schema` so SQLite’s uppercase dump does not overwrite it).
+
+Pages Function APIs (Access JWT from `Cf-Access-Jwt-Assertion` or
+`CF_Authorization` cookie + `LYRICS_ALLOWED_EMAILS` allowlist):
+
+| Method | Path | Notes |
+|--------|------|--------|
+| `GET` | `/api/library` | `200 { authenticated: false }` when signed out; library snapshot when signed in |
+| `POST` | `/api/playlists` | Create playlist |
+| `PUT` | `/api/playlists` | Reorder `{ playlistIds }` |
+| `PATCH` | `/api/playlists/:id` | Rename / description / sortOrder |
+| `DELETE` | `/api/playlists/:id` | Delete playlist |
+| `PUT` | `/api/playlists/:id/songs` | Replace ordered `songSlugs` |
+| `POST` | `/api/playlists/:id/songs` | Add `{ songSlug }` |
+| `DELETE` | `/api/playlists/:id/songs?songSlug=` | Remove song |
+| `PUT` | `/api/song-status` | `{ songSlug, dontKnowYet }` |
+
+D1 stores playlist metadata and status flags only — never lyrics or passphrases.
+
+If the Actions token lacks D1 write scope, create database `dhruv-music-library`
+in the dashboard and bind it to Pages project `dhruv-music` as `LIBRARY_DB`,
+then re-run deploy (or `npm run db:migrate:d1` with Cloudflare credentials).
 
 ## Architecture
 

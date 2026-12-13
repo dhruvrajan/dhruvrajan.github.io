@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs/operators';
+import { LibraryService } from './core/services/library.service';
 
-const NARROW_PATHS = new Set(['/events', '/setlists', '/songs']);
+const NARROW_PATHS = new Set(['/events', '/setlists', '/songs', '/playlists']);
 
 function isNarrowPath(path: string): boolean {
   if (NARROW_PATHS.has(path)) return true;
@@ -19,6 +20,7 @@ function isNarrowPath(path: string): boolean {
 })
 export class App {
   private readonly router = inject(Router);
+  readonly library = inject(LibraryService);
 
   readonly year = new Date().getFullYear();
 
@@ -37,5 +39,7 @@ export class App {
     const path = this.url() || '/';
     return path === '/lyrics' || path.startsWith('/lyrics/');
   });
+
+  readonly playlistsActive = computed(() => (this.url() || '/') === '/playlists');
 }
 

@@ -22,6 +22,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/songs/songs').then((m) => m.SongsPage),
     title: 'Songs by Artist · Dhruv Rajan',
   },
+  {
+    path: 'playlists',
+    loadComponent: () =>
+      import('./pages/playlists/playlists').then((m) => m.PlaylistsPage),
+    title: 'Playlists · Dhruv Rajan',
+  },
   // One matcher so /lyrics, /lyrics/artists/…, /lyrics/song/… reuse LyricsPage
   // (keeps the in-memory unlock CryptoKey across in-app navigations).
   {

@@ -1,3 +1,4 @@
-# Pages Functions handle /lyrics/api/* — do not SPA-fallback those paths.
+# Pages Functions handle /lyrics/api/* and /api/* — do not SPA-fallback those paths.
 /lyrics/api/*  /lyrics/api/:splat  200
+/api/*  /api/:splat  200
 /*    /index.html   200

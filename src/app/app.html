@@ -18,12 +18,24 @@
       <a routerLink="/songs" routerLinkActive="is-active" ariaCurrentWhenActive="page"
         >Songs by Artist</a
       >
+      @if (library.authenticated()) {
+        <a
+          routerLink="/playlists"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+          [class.is-active]="playlistsActive()"
+          >Playlists</a
+        >
+      }
       <a
         href="/lyrics"
         [class.is-active]="lyricsActive()"
         [attr.aria-current]="lyricsActive() ? 'page' : null"
         >Lyrics</a
       >
+      @if (!library.authenticated()) {
+        <a class="site-nav__signin" [href]="library.signInHref()">Sign in</a>
+      }
     </nav>
   </div>
 </header>
