@@ -1,13 +1,20 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { CatalogService } from './catalog.service';
+import { RepertoireService } from './repertoire.service';
 
-export interface Playlist {
+export interface SongRef {
+  songId: number;
+  slug: string;
+}
+
+export interface CustomSetlist {
   id: string;
   name: string;
   description: string;
   sortOrder: number;
-  songSlugs: string[];
+  songs: SongRef[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -15,8 +22,8 @@ export interface Playlist {
 export interface LibrarySnapshot {
   authenticated: boolean;
   email?: string;
-  playlists: Playlist[];
-  dontKnowYet: string[];
+  setlists: CustomSetlist[];
+  dontKnowYet: SongRef[];
   warning?: string;
 }
 
@@ -25,14 +32,14 @@ export type KnowFilter = 'all' | 'know' | 'dont_know_yet';
 export interface DhruvLibraryBridge {
   authenticated: boolean;
   email: string | null;
-  playlists: Playlist[];
-  dontKnowYet: string[];
+  setlists: CustomSetlist[];
+  dontKnowYet: SongRef[];
   signInHref: (returnTo?: string) => string;
   isDontKnowYet: (slug: string) => boolean;
   toggleDontKnowYet: (slug: string) => Promise<void>;
-  addToPlaylist: (playlistId: string, slug: string) => Promise<void>;
-  removeFromPlaylist: (playlistId: string, slug: string) => Promise<void>;
-  playlistIdsForSong: (slug: string) => string[];
+  addToSetlist: (setlistId: string, slug: string) => Promise<void>;
+  removeFromSetlist: (setlistId: string, slug: string) => Promise<void>;
+  setlistIdsForSong: (slug: string) => string[];
   subscribe: (listener: () => void) => () => void;
   refresh: () => Promise<void>;
 }
@@ -45,13 +52,53 @@ declare global {
 
 const EMPTY: LibrarySnapshot = {
   authenticated: false,
-  playlists: [],
+  setlists: [],
   dontKnowYet: [],
 };
+
+function asSongRefs(raw: unknown): SongRef[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SongRef[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      out.push({ songId: 0, slug: item });
+      continue;
+    }
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as { songId?: unknown; slug?: unknown };
+    if (typeof rec.slug !== 'string' || !rec.slug) continue;
+    const songId = typeof rec.songId === 'number' ? rec.songId : 0;
+    out.push({ songId, slug: rec.slug });
+  }
+  return out;
+}
+
+function asSetlists(raw: unknown): CustomSetlist[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => item && typeof item === 'object' && typeof (item as CustomSetlist).id === 'string')
+    .map((item) => {
+      const rec = item as CustomSetlist & { songSlugs?: string[] };
+      const songs = Array.isArray(rec.songs)
+        ? asSongRefs(rec.songs)
+        : asSongRefs((rec.songSlugs || []).map((slug) => ({ songId: 0, slug })));
+      return {
+        id: rec.id,
+        name: rec.name,
+        description: rec.description || '',
+        sortOrder: rec.sortOrder || 0,
+        songs,
+        createdAt: rec.createdAt,
+        updatedAt: rec.updatedAt,
+      };
+    });
+}
 
 @Injectable({ providedIn: 'root' })
 export class LibraryService {
   private readonly http = inject(HttpClient);
+  private readonly catalog = inject(CatalogService);
+  private readonly repertoire = inject(RepertoireService);
 
   private readonly snapshot = signal<LibrarySnapshot>(EMPTY);
   private readonly loadError = signal<string | null>(null);
@@ -67,11 +114,14 @@ export class LibraryService {
 
   readonly authenticated = computed(() => this.snapshot().authenticated);
   readonly email = computed(() => this.snapshot().email || null);
-  readonly playlists = computed(() => this.snapshot().playlists);
-  readonly dontKnowYetSet = computed(() => new Set(this.snapshot().dontKnowYet));
+  readonly setlists = computed(() => this.snapshot().setlists);
+  readonly dontKnowYetSet = computed(
+    () => new Set(this.snapshot().dontKnowYet.map((s) => s.slug)),
+  );
 
   signInHref(returnTo?: string): string {
-    const path = returnTo || (typeof location !== 'undefined' ? location.pathname + location.search : '/lyrics');
+    const path =
+      returnTo || (typeof location !== 'undefined' ? location.pathname + location.search : '/lyrics');
     if (path.startsWith('/lyrics')) return path;
     return `/lyrics?returnTo=${encodeURIComponent(path)}`;
   }
@@ -89,8 +139,8 @@ export class LibraryService {
       this.snapshot.set({
         authenticated: !!data?.authenticated,
         email: data?.email,
-        playlists: Array.isArray(data?.playlists) ? data.playlists : [],
-        dontKnowYet: Array.isArray(data?.dontKnowYet) ? data.dontKnowYet : [],
+        setlists: asSetlists(data?.setlists),
+        dontKnowYet: asSongRefs(data?.dontKnowYet),
         warning: data?.warning,
       });
       this.loaded = true;
@@ -110,10 +160,14 @@ export class LibraryService {
     return this.dontKnowYetSet().has(slug);
   }
 
-  playlistIdsForSong(slug: string): string[] {
-    return this.playlists()
-      .filter((p) => p.songSlugs.includes(slug))
-      .map((p) => p.id);
+  setlistIdsForSong(slug: string): string[] {
+    return this.setlists()
+      .filter((s) => s.songs.some((song) => song.slug === slug))
+      .map((s) => s.id);
+  }
+
+  slugsOf(setlist: CustomSetlist): string[] {
+    return setlist.songs.map((s) => s.slug);
   }
 
   async toggleDontKnowYet(slug: string): Promise<void> {
@@ -122,10 +176,14 @@ export class LibraryService {
     this.optimisticDontKnow(slug, next);
     try {
       await firstValueFrom(
-        this.http.put<{ songSlug: string; dontKnowYet: boolean }>('/api/song-status', {
-          songSlug: slug,
-          dontKnowYet: next,
-        }),
+        this.http.put<{ songId: number; songSlug: string; dontKnowYet: boolean }>(
+          '/api/song-status',
+          {
+            songSlug: slug,
+            dontKnowYet: next,
+            ...this.metaForSlug(slug),
+          },
+        ),
       );
       this.saveError.set(null);
     } catch (err) {
@@ -136,15 +194,15 @@ export class LibraryService {
     }
   }
 
-  async createPlaylist(name: string, description = ''): Promise<Playlist> {
+  async createSetlist(name: string, description = ''): Promise<CustomSetlist> {
     const prev = this.snapshot();
     try {
       const created = await firstValueFrom(
-        this.http.post<Playlist>('/api/playlists', { name, description }),
+        this.http.post<CustomSetlist>('/api/setlists', { name, description }),
       );
       this.snapshot.set({
         ...prev,
-        playlists: [...prev.playlists, created].sort(
+        setlists: [...prev.setlists, created].sort(
           (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
         ),
       });
@@ -152,121 +210,136 @@ export class LibraryService {
       this.emit();
       return created;
     } catch (err) {
-      this.saveError.set(this.describeError(err, 'Could not create playlist'));
+      this.saveError.set(this.describeError(err, 'Could not create setlist'));
       throw err;
     }
   }
 
-  async renamePlaylist(id: string, name: string, description?: string): Promise<void> {
+  async renameSetlist(id: string, name: string, description?: string): Promise<void> {
     const prev = this.snapshot();
     const body: { name: string; description?: string } = { name };
     if (description !== undefined) body.description = description;
     this.snapshot.set({
       ...prev,
-      playlists: prev.playlists.map((p) =>
-        p.id === id
-          ? { ...p, name, description: description !== undefined ? description : p.description }
-          : p,
+      setlists: prev.setlists.map((s) =>
+        s.id === id
+          ? { ...s, name, description: description !== undefined ? description : s.description }
+          : s,
       ),
     });
     this.emit();
     try {
-      const updated = await firstValueFrom(this.http.patch<Playlist>(`/api/playlists/${id}`, body));
-      this.replacePlaylist(updated);
+      const updated = await firstValueFrom(
+        this.http.patch<CustomSetlist>(`/api/setlists/${id}`, body),
+      );
+      this.replaceSetlist(updated);
       this.saveError.set(null);
     } catch (err) {
       this.snapshot.set(prev);
-      this.saveError.set(this.describeError(err, 'Could not rename playlist'));
+      this.saveError.set(this.describeError(err, 'Could not rename setlist'));
       this.emit();
       throw err;
     }
   }
 
-  async deletePlaylist(id: string): Promise<void> {
+  async deleteSetlist(id: string): Promise<void> {
     const prev = this.snapshot();
     this.snapshot.set({
       ...prev,
-      playlists: prev.playlists.filter((p) => p.id !== id),
+      setlists: prev.setlists.filter((s) => s.id !== id),
     });
     this.emit();
     try {
-      await firstValueFrom(this.http.delete(`/api/playlists/${id}`));
+      await firstValueFrom(this.http.delete(`/api/setlists/${id}`));
       this.saveError.set(null);
     } catch (err) {
       this.snapshot.set(prev);
-      this.saveError.set(this.describeError(err, 'Could not delete playlist'));
+      this.saveError.set(this.describeError(err, 'Could not delete setlist'));
       this.emit();
       throw err;
     }
   }
 
-  async setPlaylistSongs(id: string, songSlugs: string[]): Promise<void> {
+  async setSetlistSongs(id: string, songSlugs: string[]): Promise<void> {
     const prev = this.snapshot();
     this.snapshot.set({
       ...prev,
-      playlists: prev.playlists.map((p) => (p.id === id ? { ...p, songSlugs: [...songSlugs] } : p)),
+      setlists: prev.setlists.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              songs: songSlugs.map((slug) => ({
+                songId: s.songs.find((x) => x.slug === slug)?.songId || 0,
+                slug,
+              })),
+            }
+          : s,
+      ),
     });
     this.emit();
     try {
       const updated = await firstValueFrom(
-        this.http.put<Playlist>(`/api/playlists/${id}/songs`, { songSlugs }),
+        this.http.put<CustomSetlist>(`/api/setlists/${id}/songs`, {
+          songs: songSlugs.map((slug) => ({ slug, ...this.metaForSlug(slug) })),
+        }),
       );
-      this.replacePlaylist(updated);
+      this.replaceSetlist(updated);
       this.saveError.set(null);
     } catch (err) {
       this.snapshot.set(prev);
-      this.saveError.set(this.describeError(err, 'Could not update playlist songs'));
+      this.saveError.set(this.describeError(err, 'Could not update setlist songs'));
       this.emit();
       throw err;
     }
   }
 
-  async addToPlaylist(playlistId: string, songSlug: string): Promise<void> {
+  async addToSetlist(setlistId: string, songSlug: string): Promise<void> {
     const prev = this.snapshot();
     this.snapshot.set({
       ...prev,
-      playlists: prev.playlists.map((p) => {
-        if (p.id !== playlistId || p.songSlugs.includes(songSlug)) return p;
-        return { ...p, songSlugs: [...p.songSlugs, songSlug] };
+      setlists: prev.setlists.map((s) => {
+        if (s.id !== setlistId || s.songs.some((x) => x.slug === songSlug)) return s;
+        return { ...s, songs: [...s.songs, { songId: 0, slug: songSlug }] };
       }),
     });
     this.emit();
     try {
       const updated = await firstValueFrom(
-        this.http.post<Playlist>(`/api/playlists/${playlistId}/songs`, { songSlug }),
+        this.http.post<CustomSetlist>(`/api/setlists/${setlistId}/songs`, {
+          songSlug,
+          ...this.metaForSlug(songSlug),
+        }),
       );
-      this.replacePlaylist(updated);
+      this.replaceSetlist(updated);
       this.saveError.set(null);
     } catch (err) {
       this.snapshot.set(prev);
-      this.saveError.set(this.describeError(err, 'Could not add song to playlist'));
+      this.saveError.set(this.describeError(err, 'Could not add song to setlist'));
       this.emit();
       throw err;
     }
   }
 
-  async removeFromPlaylist(playlistId: string, songSlug: string): Promise<void> {
+  async removeFromSetlist(setlistId: string, songSlug: string): Promise<void> {
     const prev = this.snapshot();
     this.snapshot.set({
       ...prev,
-      playlists: prev.playlists.map((p) =>
-        p.id === playlistId
-          ? { ...p, songSlugs: p.songSlugs.filter((s) => s !== songSlug) }
-          : p,
+      setlists: prev.setlists.map((s) =>
+        s.id === setlistId ? { ...s, songs: s.songs.filter((x) => x.slug !== songSlug) } : s,
       ),
     });
     this.emit();
     try {
       const updated = await firstValueFrom(
-        this.http.delete<Playlist>(`/api/playlists/${playlistId}/songs`, {
+        this.http.delete<CustomSetlist>(`/api/setlists/${setlistId}/songs`, {
           params: { songSlug },
         }),
       );
-      this.replacePlaylist(updated);
+      this.replaceSetlist(updated);
       this.saveError.set(null);
     } catch (err) {
       this.snapshot.set(prev);
-      this.saveError.set(this.describeError(err, 'Could not remove song from playlist'));
+      this.saveError.set(this.describeError(err, 'Could not remove song from setlist'));
       this.emit();
       throw err;
     }
@@ -282,20 +355,30 @@ export class LibraryService {
     this.saveError.set(null);
   }
 
+  private metaForSlug(slug: string): { title?: string; artist?: string } {
+    const song = this.catalog.songs().find((s) => this.repertoire.lyricsSlug(s) === slug);
+    if (!song) return {};
+    return { title: song.title, artist: song.artist };
+  }
+
   private optimisticDontKnow(slug: string, next: boolean): void {
     const prev = this.snapshot();
-    const set = new Set(prev.dontKnowYet);
-    if (next) set.add(slug);
-    else set.delete(slug);
-    this.snapshot.set({ ...prev, dontKnowYet: [...set].sort() });
+    const map = new Map(prev.dontKnowYet.map((s) => [s.slug, s]));
+    if (next) map.set(slug, map.get(slug) || { songId: 0, slug });
+    else map.delete(slug);
+    this.snapshot.set({ ...prev, dontKnowYet: [...map.values()].sort((a, b) => a.slug.localeCompare(b.slug)) });
     this.emit();
   }
 
-  private replacePlaylist(updated: Playlist): void {
+  private replaceSetlist(updated: CustomSetlist): void {
     const prev = this.snapshot();
+    const normalized: CustomSetlist = {
+      ...updated,
+      songs: asSongRefs(updated.songs),
+    };
     this.snapshot.set({
       ...prev,
-      playlists: prev.playlists.map((p) => (p.id === updated.id ? updated : p)),
+      setlists: prev.setlists.map((s) => (s.id === normalized.id ? normalized : s)),
     });
     this.emit();
   }
@@ -331,8 +414,8 @@ export class LibraryService {
       get email() {
         return self.email();
       },
-      get playlists() {
-        return self.playlists();
+      get setlists() {
+        return self.setlists();
       },
       get dontKnowYet() {
         return self.snapshot().dontKnowYet;
@@ -340,9 +423,9 @@ export class LibraryService {
       signInHref: (returnTo) => self.signInHref(returnTo),
       isDontKnowYet: (slug) => self.isDontKnowYet(slug),
       toggleDontKnowYet: (slug) => self.toggleDontKnowYet(slug),
-      addToPlaylist: (playlistId, slug) => self.addToPlaylist(playlistId, slug),
-      removeFromPlaylist: (playlistId, slug) => self.removeFromPlaylist(playlistId, slug),
-      playlistIdsForSong: (slug) => self.playlistIdsForSong(slug),
+      addToSetlist: (setlistId, slug) => self.addToSetlist(setlistId, slug),
+      removeFromSetlist: (setlistId, slug) => self.removeFromSetlist(setlistId, slug),
+      setlistIdsForSong: (slug) => self.setlistIdsForSong(slug),
       subscribe: (listener) => {
         self.listeners.add(listener);
         return () => self.listeners.delete(listener);

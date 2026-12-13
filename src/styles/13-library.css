@@ -1,4 +1,4 @@
-/* Custom playlists + don't-know-yet controls (authenticated library) */
+/* Custom setlists + don't-know-yet controls (authenticated library) */
 
 .lib-signin-link {
   font-size: inherit;
@@ -113,11 +113,11 @@
   opacity: 0.92;
 }
 
-.lib-playlists {
+.lib-setlists {
   position: relative;
 }
 
-.lib-playlists__panel {
+.lib-setlists__panel {
   position: absolute;
   right: 0;
   z-index: 5;
@@ -130,13 +130,13 @@
   box-shadow: 0 1px 0 var(--accent);
 }
 
-.lib-playlists__list {
+.lib-setlists__list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.lib-playlists__item {
+.lib-setlists__item {
   display: flex;
   align-items: flex-start;
   gap: 0.45rem;
@@ -145,7 +145,7 @@
   cursor: pointer;
 }
 
-.lib-playlists__empty {
+.lib-setlists__empty {
   margin: 0;
   font-size: 0.85rem;
   color: var(--muted);
@@ -171,60 +171,52 @@
   background: color-mix(in srgb, var(--paper) 70%, white);
 }
 
-.lib-playlists-layout {
-  display: grid;
-  gap: 1.5rem;
-}
-
-@media (min-width: 720px) {
-  .lib-playlists-layout {
-    grid-template-columns: minmax(12rem, 16rem) 1fr;
-    align-items: start;
-  }
-}
-
-.lib-playlist-index li {
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-}
-
-.lib-playlist-index li.is-selected {
-  background: var(--accent-soft);
-}
-
-.lib-playlist-index__open {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  padding: 0.15rem 0;
-  color: inherit;
+.setlist-head {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  flex: 1 1 auto;
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
 }
 
-.lib-playlist-index__actions {
+.setlist-head .group-heading {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+
+.setlist-head .lib-rename {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
+.setlist-head__actions {
   display: inline-flex;
-  flex-shrink: 0;
-  gap: 0.15rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
 }
 
-.lib-playlist-song {
+.setlist-head .btn {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.lib-setlist-song {
   align-items: center;
 }
 
-.lib-playlist-song__actions {
+.lib-setlist-song__actions {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.15rem 0.35rem;
   margin-left: auto;
+}
+
+.lib-pdf-notice {
+  margin: 0 0 1rem;
 }
 
 /* Lyrics browse hooks (vanilla JS injects these) */

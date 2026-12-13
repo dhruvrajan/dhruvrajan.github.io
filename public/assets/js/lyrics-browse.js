@@ -1140,7 +1140,7 @@
       chip("all", "All") +
       chip("know", "Know") +
       chip("dont_know_yet", "Don't know yet") +
-      '<a class="lb-btn lb-btn--subtle" href="/playlists">Playlists</a>' +
+      '<a class="lb-btn lb-btn--subtle" href="/setlists">Setlists</a>' +
       "</div>"
     );
   }
@@ -1149,7 +1149,7 @@
     if (!libraryAuthenticated()) return "";
     var lib = libraryApi();
     var dontKnow = songDontKnowYet(slug);
-    var playlists = (lib && lib.playlists) || [];
+    var setlists = (lib && lib.setlists) || [];
     var html =
       '<div class="lb-lib-song-meta" data-lib-slug="' +
       escapeHtml(slug) +
@@ -1163,27 +1163,31 @@
       '" aria-label="' +
       (dontKnow ? "Clear don’t know yet" : "Mark don’t know yet") +
       '">Don\'t know yet</button>' +
-      '<details class="lib-playlists">' +
-      '<summary class="lib-chip lib-chip--menu">Playlists</summary>' +
-      '<div class="lib-playlists__panel">';
-    if (!playlists.length) {
+      '<details class="lib-setlists">' +
+      '<summary class="lib-chip lib-chip--menu">Setlists</summary>' +
+      '<div class="lib-setlists__panel">';
+    if (!setlists.length) {
       html +=
-        '<p class="lib-playlists__empty">No playlists yet. Create one under Playlists.</p>';
+        '<p class="lib-setlists__empty">No custom setlists yet. Create one under Setlists.</p>';
     } else {
-      html += '<ul class="lib-playlists__list">';
-      playlists.forEach(function (pl) {
-        var checked =
-          pl.songSlugs && pl.songSlugs.indexOf(slug) !== -1 ? " checked" : "";
+      html += '<ul class="lib-setlists__list">';
+      setlists.forEach(function (sl) {
+        var inList =
+          sl.songs &&
+          sl.songs.some(function (s) {
+            return s && s.slug === slug;
+          });
+        var checked = inList ? " checked" : "";
         html +=
-          '<li><label class="lib-playlists__item">' +
-          '<input type="checkbox" data-lib-playlist="' +
-          escapeHtml(pl.id) +
+          '<li><label class="lib-setlists__item">' +
+          '<input type="checkbox" data-lib-setlist="' +
+          escapeHtml(sl.id) +
           '" data-lib-slug="' +
           escapeHtml(slug) +
           '"' +
           checked +
           "> <span>" +
-          escapeHtml(pl.name) +
+          escapeHtml(sl.name) +
           "</span></label></li>";
       });
       html += "</ul>";
@@ -1204,15 +1208,15 @@
         });
       });
     }
-    $$("[data-lib-playlist]", container).forEach(function (input) {
+    $$("[data-lib-setlist]", container).forEach(function (input) {
       input.addEventListener("change", function () {
         var lib = libraryApi();
         if (!lib) return;
-        var playlistId = input.getAttribute("data-lib-playlist");
-        if (!playlistId) return;
+        var setlistId = input.getAttribute("data-lib-setlist");
+        if (!setlistId) return;
         var op = input.checked
-          ? lib.addToPlaylist(playlistId, slug)
-          : lib.removeFromPlaylist(playlistId, slug);
+          ? lib.addToSetlist(setlistId, slug)
+          : lib.removeFromSetlist(setlistId, slug);
         Promise.resolve(op).catch(function () {
           input.checked = !input.checked;
         });

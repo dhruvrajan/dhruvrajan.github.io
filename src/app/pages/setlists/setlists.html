@@ -3,13 +3,142 @@
 <div class="content">
   <p class="page-links">
     <a routerLink="/songs">Songs by Artist</a>
-    ·
-    <a routerLink="/playlists">Playlists</a>
+    @if (!library.authenticated()) {
+      ·
+      <a class="lib-signin-link" [href]="library.signInHref('/setlists')">Sign in</a>
+    }
   </p>
+
+  @if (library.mutationError(); as err) {
+    <p class="lib-banner lib-banner--error" role="alert">
+      {{ err }}
+      @if (err.includes('sign in')) {
+        <a [href]="library.signInHref('/setlists')">Sign in</a>
+      }
+    </p>
+  }
+
+  @if (pdfNotice(); as notice) {
+    <p class="item-meta lib-pdf-notice" role="status">{{ notice }}</p>
+  }
+
+  @if (library.authenticated()) {
+    <p class="item-meta lib-signed-in">Signed in as {{ library.email() }}</p>
+
+    <section class="group lib-create" aria-labelledby="create-setlist-heading">
+      <h2 id="create-setlist-heading" class="group-heading">New setlist</h2>
+      <form class="lib-create__form" (submit)="$event.preventDefault(); create()">
+        <label class="visually-hidden" for="setlist-name">Setlist name</label>
+        <input
+          id="setlist-name"
+          type="text"
+          maxlength="120"
+          placeholder="Setlist name"
+          [ngModel]="newName()"
+          (ngModelChange)="newName.set($event)"
+          name="setlistName"
+          required
+        />
+        <button type="submit" class="btn">Create</button>
+      </form>
+    </section>
+
+    @for (setlist of library.setlists(); track setlist.id) {
+      <section class="group" [attr.aria-labelledby]="'custom-setlist-' + setlist.id">
+        <div class="setlist-head">
+          @if (editingId() === setlist.id) {
+            <form class="lib-rename" (submit)="$event.preventDefault(); saveRename(setlist)">
+              <label class="visually-hidden" for="rename-setlist">Rename</label>
+              <input
+                id="rename-setlist"
+                type="text"
+                maxlength="120"
+                [ngModel]="editName()"
+                (ngModelChange)="editName.set($event)"
+                name="editName"
+              />
+              <button type="submit" class="btn">Save</button>
+              <button type="button" class="btn btn--secondary" (click)="cancelRename()">
+                Cancel
+              </button>
+            </form>
+          } @else {
+            <h2 [id]="'custom-setlist-' + setlist.id" class="group-heading">{{ setlist.name }}</h2>
+          }
+          <span class="setlist-head__actions">
+            @if (editingId() !== setlist.id) {
+              <button type="button" class="btn btn--ghost" (click)="startRename(setlist)">
+                Rename
+              </button>
+              <button type="button" class="btn btn--ghost" (click)="remove(setlist)">Delete</button>
+            }
+            <button type="button" class="btn btn--secondary" (click)="downloadCustom(setlist)">
+              Download PDF
+            </button>
+          </span>
+        </div>
+        @if (setlist.description) {
+          <p class="item-meta">{{ setlist.description }}</p>
+        } @else {
+          <p class="item-meta">Custom setlist</p>
+        }
+        <ol class="song-list">
+          @for (ref of setlist.songs; track ref.slug; let i = $index) {
+            <li class="lib-setlist-song">
+              <span class="song-item__main">
+                @if (songForSlug(ref.slug); as song) {
+                  <span class="item-title">{{ song.title }}</span>
+                  @if (song.artist) {
+                    <span class="item-meta">{{ song.artist }}</span>
+                  }
+                  @if (setup(song); as bits) {
+                    <span class="song-setup">{{ bits }}</span>
+                  }
+                } @else {
+                  <span class="item-title">{{ ref.slug }}</span>
+                }
+              </span>
+              <span class="lib-setlist-song__actions">
+                <button
+                  type="button"
+                  class="btn btn--ghost"
+                  [disabled]="i === 0"
+                  (click)="moveSong(setlist, ref.slug, -1)"
+                  aria-label="Move up"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--ghost"
+                  [disabled]="i === setlist.songs.length - 1"
+                  (click)="moveSong(setlist, ref.slug, 1)"
+                  aria-label="Move down"
+                >
+                  ↓
+                </button>
+                <a class="lyrics-quick" [href]="lyricsHref(ref.slug)">Lyrics</a>
+                <button type="button" class="btn btn--ghost" (click)="removeSong(setlist, ref.slug)">
+                  Remove
+                </button>
+              </span>
+            </li>
+          } @empty {
+            <li class="item-meta">No songs in this setlist. Add them from Songs or Lyrics.</li>
+          }
+        </ol>
+      </section>
+    }
+  }
 
   @for (setlist of resolved; track setlist.name; let i = $index) {
     <section class="group" [attr.aria-labelledby]="'setlist-' + (i + 1)">
-      <h2 [id]="'setlist-' + (i + 1)" class="group-heading">{{ setlist.name }}</h2>
+      <div class="setlist-head">
+        <h2 [id]="'setlist-' + (i + 1)" class="group-heading">{{ setlist.name }}</h2>
+        <button type="button" class="btn btn--secondary" (click)="downloadStatic(setlist)">
+          Download PDF
+        </button>
+      </div>
       @if (setlist.instruments; as instruments) {
         @if (instruments.length) {
           <p class="item-meta">{{ instruments.join(', ') }}</p>
@@ -26,6 +155,9 @@
             @if (entry.song; as song) {
               @if (song.artist) {
                 <span class="item-meta">{{ song.artist }}</span>
+              }
+              @if (setup(song); as bits) {
+                <span class="song-setup">{{ bits }}</span>
               }
             }
           </li>

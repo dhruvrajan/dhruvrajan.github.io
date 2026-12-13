@@ -1,11 +1,11 @@
 /**
- * POST /api/playlists — create playlist
- * PUT  /api/playlists — reorder playlists { playlistIds: string[] }
+ * POST /api/setlists — create setlist
+ * PUT  /api/setlists — reorder setlists { setlistIds: string[] }
  */
 import { resolveAccessIdentity } from '../_lib/access';
 import type { LibraryEnv } from '../_lib/env';
 import { badRequest, jsonResponse, readJsonBody, unauthorized } from '../_lib/http';
-import { createPlaylist, reorderPlaylists } from '../_lib/library-db';
+import { createSetlist, reorderSetlists } from '../_lib/library-db';
 
 export const onRequestPost: PagesFunction<LibraryEnv> = async (context) => {
   const identity = await resolveAccessIdentity(context.request, context.env);
@@ -19,7 +19,7 @@ export const onRequestPost: PagesFunction<LibraryEnv> = async (context) => {
   );
   if (!body) return badRequest('invalid json');
 
-  const result = await createPlaylist(db, {
+  const result = await createSetlist(db, {
     name: body.name,
     description: body.description,
   });
@@ -34,10 +34,10 @@ export const onRequestPut: PagesFunction<LibraryEnv> = async (context) => {
   const db = context.env.LIBRARY_DB;
   if (!db) return jsonResponse({ error: 'library database unavailable' }, 503);
 
-  const body = await readJsonBody<{ playlistIds?: unknown }>(context.request);
+  const body = await readJsonBody<{ setlistIds?: unknown }>(context.request);
   if (!body) return badRequest('invalid json');
 
-  const result = await reorderPlaylists(db, body.playlistIds);
+  const result = await reorderSetlists(db, body.setlistIds);
   if ('error' in result) return badRequest(result.error);
-  return jsonResponse({ playlists: result });
+  return jsonResponse({ setlists: result });
 };

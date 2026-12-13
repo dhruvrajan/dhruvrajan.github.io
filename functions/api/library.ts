@@ -5,7 +5,7 @@
 import { resolveAccessIdentity } from '../_lib/access';
 import type { LibraryEnv } from '../_lib/env';
 import { jsonResponse } from '../_lib/http';
-import { listDontKnowYet, listPlaylists } from '../_lib/library-db';
+import { listDontKnowYet, listSetlists } from '../_lib/library-db';
 
 export const onRequestGet: PagesFunction<LibraryEnv> = async (context) => {
   const identity = await resolveAccessIdentity(context.request, context.env);
@@ -18,21 +18,21 @@ export const onRequestGet: PagesFunction<LibraryEnv> = async (context) => {
     return jsonResponse({
       authenticated: true,
       email: identity.email,
-      playlists: [],
+      setlists: [],
       dontKnowYet: [],
       warning: 'library database unavailable',
     });
   }
 
-  const [playlists, dontKnowYet] = await Promise.all([
-    listPlaylists(db),
+  const [setlists, dontKnowYet] = await Promise.all([
+    listSetlists(db),
     listDontKnowYet(db),
   ]);
 
   return jsonResponse({
     authenticated: true,
     email: identity.email,
-    playlists,
+    setlists,
     dontKnowYet,
   });
 };

@@ -2,11 +2,8 @@
 
 <div class="content">
   <p class="page-links">
-    <a routerLink="/setlists">Sample Setlists</a>
-    @if (library.authenticated()) {
-      ·
-      <a routerLink="/playlists">Playlists</a>
-    } @else {
+    <a routerLink="/setlists">Setlists</a>
+    @if (!library.authenticated()) {
       ·
       <a class="lib-signin-link" [href]="library.signInHref('/songs')">Sign in</a>
     }

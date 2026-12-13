@@ -21,6 +21,15 @@ describe('RepertoireService', () => {
     expect(groups[0].items[0].dateLabel).toBe('January 1st');
   });
 
+  it('finds a catalog song by lyrics slug', () => {
+    const catalog = TestBed.inject(CatalogService);
+    const sample = catalog.songs()[0];
+    expect(sample).toBeTruthy();
+    if (!sample) return;
+    const slug = repertoire.lyricsSlug(sample);
+    expect(repertoire.findSongBySlug(slug)?.title).toBe(sample.title);
+  });
+
   it('filters songs by title or artist', () => {
     const catalog = TestBed.inject(CatalogService);
     const groups = repertoire.filterArtistGroups('zzzz-no-match');

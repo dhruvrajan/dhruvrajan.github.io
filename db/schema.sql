@@ -4,7 +4,17 @@
 
 create table if not exists schema_migrations (version varchar(128) primary key);
 
-create table playlists (
+create table songs (
+  id integer primary key autoincrement,
+  slug text not null unique,
+  title text,
+  artist text,
+  dont_know_yet integer not null default 0 check (dont_know_yet in (0, 1)),
+  created_at text not null,
+  updated_at text not null
+);
+
+create table setlists (
   id text primary key not null,
   name text not null,
   description text not null default '',
@@ -13,20 +23,16 @@ create table playlists (
   updated_at text not null
 );
 
-create table playlist_songs (
-  playlist_id text not null,
-  song_slug text not null,
+create table setlist_songs (
+  setlist_id text not null,
+  song_id integer not null,
   sort_order integer not null default 0,
-  primary key (playlist_id, song_slug),
-  foreign key (playlist_id) references playlists (id) on delete cascade
+  primary key (setlist_id, song_id),
+  foreign key (setlist_id) references setlists (id) on delete cascade,
+  foreign key (song_id) references songs (id) on delete cascade
 );
 
-create index playlist_songs_slug_idx on playlist_songs (song_slug);
-
-create table song_status (
-  song_slug text primary key not null,
-  dont_know_yet integer not null default 0 check (dont_know_yet in (0, 1))
-);
+create index setlist_songs_song_id_idx on setlist_songs (song_id);
 
 -- dbmate schema migrations
 insert into schema_migrations (version) values
