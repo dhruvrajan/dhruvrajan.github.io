@@ -5548,5 +5548,95 @@ export const SONGS = [
     ],
     "youtube_link": null,
     "soundcloud_link": null
+  },
+  {
+    "title": "O Come, All Ye Faithful",
+    "instrument": "guitar",
+    "artist": "Traditional",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
+  },
+  {
+    "title": "Hark! The Herald Angels Sing",
+    "instrument": "guitar",
+    "artist": "Traditional",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
+  },
+  {
+    "title": "Joy to the World",
+    "instrument": "guitar",
+    "artist": "Traditional",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
+  },
+  {
+    "title": "The First Noel",
+    "instrument": "guitar",
+    "artist": "Traditional",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
+  },
+  {
+    "title": "Deck the Halls",
+    "instrument": "guitar",
+    "artist": "Traditional",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
+  },
+  {
+    "title": "We Wish You a Merry Christmas",
+    "instrument": "guitar",
+    "artist": "Traditional",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null
   }
 ];
