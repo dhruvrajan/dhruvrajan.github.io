@@ -20,22 +20,22 @@ import { LibraryService } from '../services/library.service';
         >
           Don't know yet
         </button>
-        <details class="lib-playlists" [open]="menuOpen()" (toggle)="onMenuToggle($event)">
-          <summary class="lib-chip lib-chip--menu">Playlists</summary>
-          <div class="lib-playlists__panel">
-            @if (library.playlists().length === 0) {
-              <p class="lib-playlists__empty">No playlists yet. Create one under Playlists.</p>
+        <details class="lib-setlists" [open]="menuOpen()" (toggle)="onMenuToggle($event)">
+          <summary class="lib-chip lib-chip--menu">Setlists</summary>
+          <div class="lib-setlists__panel">
+            @if (library.setlists().length === 0) {
+              <p class="lib-setlists__empty">No custom setlists yet. Create one under Setlists.</p>
             } @else {
-              <ul class="lib-playlists__list">
-                @for (pl of library.playlists(); track pl.id) {
+              <ul class="lib-setlists__list">
+                @for (setlist of library.setlists(); track setlist.id) {
                   <li>
-                    <label class="lib-playlists__item">
+                    <label class="lib-setlists__item">
                       <input
                         type="checkbox"
-                        [checked]="pl.songSlugs.includes(slug())"
-                        (change)="onPlaylistToggle(pl.id, $any($event.target).checked)"
+                        [checked]="setlist.songs.some((s) => s.slug === slug())"
+                        (change)="onSetlistToggle(setlist.id, $any($event.target).checked)"
                       />
-                      <span>{{ pl.name }}</span>
+                      <span>{{ setlist.name }}</span>
                     </label>
                   </li>
                 }
@@ -67,10 +67,10 @@ export class SongLibraryControls {
     this.menuOpen.set(el.open);
   }
 
-  async onPlaylistToggle(playlistId: string, checked: boolean): Promise<void> {
+  async onSetlistToggle(setlistId: string, checked: boolean): Promise<void> {
     try {
-      if (checked) await this.library.addToPlaylist(playlistId, this.slug());
-      else await this.library.removeFromPlaylist(playlistId, this.slug());
+      if (checked) await this.library.addToSetlist(setlistId, this.slug());
+      else await this.library.removeFromSetlist(setlistId, this.slug());
     } catch {
       /* error surfaced via library.mutationError */
     }

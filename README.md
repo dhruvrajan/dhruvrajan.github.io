@@ -13,7 +13,7 @@ npm ci
 npm start
 ```
 
-For local playlist / “don’t know yet” UI against a mock API:
+For local setlist / “don’t know yet” UI against a mock API:
 
 ```bash
 node scripts/mock-library-api.mjs
@@ -33,10 +33,12 @@ Static output: `dist/dhruv-music/browser/`
 Includes `public/_redirects` (`/* /index.html 200`) for SPA deep links on Cloudflare Pages.
 Deploy workflow: `.github/workflows/deploy-cloudflare-pages.yml`.
 
-## Library (D1 playlists)
+## Library (D1 setlists)
 
-Custom playlists and per-song `dont_know_yet` flags live in Cloudflare D1
-(`dhruv-music-library`, binding `LIBRARY_DB`). Schema is managed with
+Custom setlists and per-song `dont_know_yet` flags live in Cloudflare D1
+(`dhruv-music-library`, binding `LIBRARY_DB`). Catalog songs are upserted into
+a `songs` table with a surrogate `id` (distinct from slug/title); setlist
+membership stores `song_id`. Schema is managed with
 [dbmate](https://github.com/amacneil/dbmate) migrations under `db/migrations/`
 (all SQL lowercase). The deploy workflow applies pending `-- migrate:up`
 sections to remote D1 and records versions in `schema_migrations`.
@@ -55,17 +57,17 @@ Pages Function APIs (Access JWT from `Cf-Access-Jwt-Assertion` or
 
 | Method | Path | Notes |
 |--------|------|--------|
-| `GET` | `/api/library` | `200 { authenticated: false }` when signed out; library snapshot when signed in |
-| `POST` | `/api/playlists` | Create playlist |
-| `PUT` | `/api/playlists` | Reorder `{ playlistIds }` |
-| `PATCH` | `/api/playlists/:id` | Rename / description / sortOrder |
-| `DELETE` | `/api/playlists/:id` | Delete playlist |
-| `PUT` | `/api/playlists/:id/songs` | Replace ordered `songSlugs` |
-| `POST` | `/api/playlists/:id/songs` | Add `{ songSlug }` |
-| `DELETE` | `/api/playlists/:id/songs?songSlug=` | Remove song |
-| `PUT` | `/api/song-status` | `{ songSlug, dontKnowYet }` |
+| `GET` | `/api/library` | `200 { authenticated: false }` when signed out; `{ setlists, dontKnowYet }` when signed in |
+| `POST` | `/api/setlists` | Create setlist |
+| `PUT` | `/api/setlists` | Reorder `{ setlistIds }` |
+| `PATCH` | `/api/setlists/:id` | Rename / description / sortOrder |
+| `DELETE` | `/api/setlists/:id` | Delete setlist |
+| `PUT` | `/api/setlists/:id/songs` | Replace ordered songs (`songSlugs` or `{ songs: [{ slug, title?, artist? }] }`) |
+| `POST` | `/api/setlists/:id/songs` | Add `{ songSlug, title?, artist? }` (upserts `songs.id`) |
+| `DELETE` | `/api/setlists/:id/songs?songSlug=` | Remove song |
+| `PUT` | `/api/song-status` | `{ songSlug, dontKnowYet, title?, artist? }` — returns `{ songId, songSlug, dontKnowYet }` |
 
-D1 stores playlist metadata and status flags only — never lyrics or passphrases.
+D1 stores setlist metadata, surrogate song ids, and status flags only — never lyrics or passphrases. Each setlist on `/setlists` can download a client-side PDF (title, description, numbered songs with catalog tuning/capo).
 
 If the Actions token lacks D1 write scope, create database `dhruv-music-library`
 in the dashboard and bind it to Pages project `dhruv-music` as `LIBRARY_DB`,

@@ -59,6 +59,10 @@ export class RepertoireService {
     return lyricsSongSlug(song);
   }
 
+  findSongBySlug(slug: string): Song | undefined {
+    return this.catalog.songs().find((song) => lyricsSongSlug(song) === slug);
+  }
+
   slugifyTitle(title: string): string {
     return titleSlug(title);
   }

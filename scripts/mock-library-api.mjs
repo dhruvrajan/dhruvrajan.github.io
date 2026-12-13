@@ -10,22 +10,50 @@ import http from 'node:http';
 
 const port = Number(process.env.MOCK_LIBRARY_PORT || 8788);
 
-/** @type {{ authenticated: boolean, email: string, playlists: any[], dontKnowYet: string[] }} */
+let nextSongId = 1;
+/** @type {Map<string, { songId: number, slug: string, title?: string, artist?: string, dontKnowYet: boolean }>} */
+const songs = new Map();
+
+function ensureSong(slug, extra = {}) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (!key) return null;
+  let row = songs.get(key);
+  if (!row) {
+    row = {
+      songId: nextSongId++,
+      slug: key,
+      title: extra.title ? String(extra.title) : undefined,
+      artist: extra.artist ? String(extra.artist) : undefined,
+      dontKnowYet: false,
+    };
+    songs.set(key, row);
+  } else {
+    if (!row.title && extra.title) row.title = String(extra.title);
+    if (!row.artist && extra.artist) row.artist = String(extra.artist);
+  }
+  return { songId: row.songId, slug: row.slug };
+}
+
+const demoSongs = [
+  ensureSong('don-t-be-shy-cat-stevens', { title: "Don't Be Shy", artist: 'Cat Stevens' }),
+  ensureSong('moonshadow-cat-stevens', { title: 'Moonshadow', artist: 'Cat Stevens' }),
+].filter(Boolean);
+
+/** @type {{ authenticated: boolean, email: string, setlists: any[] }} */
 const state = {
   authenticated: process.env.MOCK_AUTH === '0' ? false : true,
   email: 'dhruv@example.com',
-  playlists: [
+  setlists: [
     {
-      id: 'pl-demo-1',
+      id: 'sl-demo-1',
       name: 'Gig warmups',
       description: 'Openers',
       sortOrder: 0,
-      songSlugs: [],
+      songs: demoSongs,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },
   ],
-  dontKnowYet: [],
 };
 
 function json(res, status, body) {
@@ -54,6 +82,13 @@ function readBody(req) {
   });
 }
 
+function dontKnowYetList() {
+  return [...songs.values()]
+    .filter((s) => s.dontKnowYet)
+    .map((s) => ({ songId: s.songId, slug: s.slug }))
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
   const path = url.pathname;
@@ -68,64 +103,71 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {
       authenticated: true,
       email: state.email,
-      playlists: state.playlists,
-      dontKnowYet: state.dontKnowYet,
+      setlists: state.setlists,
+      dontKnowYet: dontKnowYetList(),
     });
   }
 
   if (!state.authenticated) return json(res, 401, { error: 'unauthorized' });
 
-  if (method === 'POST' && path === '/api/playlists') {
+  if (method === 'POST' && path === '/api/setlists') {
     const body = await readBody(req);
-    const pl = {
-      id: 'pl-' + Date.now(),
+    const sl = {
+      id: 'sl-' + Date.now(),
       name: String(body?.name || 'Untitled').trim(),
       description: String(body?.description || ''),
-      sortOrder: state.playlists.length,
-      songSlugs: [],
+      sortOrder: state.setlists.length,
+      songs: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    state.playlists.push(pl);
-    return json(res, 201, pl);
+    state.setlists.push(sl);
+    return json(res, 201, sl);
   }
 
-  const plMatch = path.match(/^\/api\/playlists\/([^/]+)(?:\/songs)?$/);
-  if (plMatch) {
-    const id = decodeURIComponent(plMatch[1]);
-    const pl = state.playlists.find((p) => p.id === id);
-    if (!pl) return json(res, 404, { error: 'not found' });
+  const slMatch = path.match(/^\/api\/setlists\/([^/]+)(?:\/songs)?$/);
+  if (slMatch) {
+    const id = decodeURIComponent(slMatch[1]);
+    const sl = state.setlists.find((s) => s.id === id);
+    if (!sl) return json(res, 404, { error: 'not found' });
 
     if (path.endsWith('/songs')) {
       if (method === 'PUT') {
         const body = await readBody(req);
-        pl.songSlugs = Array.isArray(body?.songSlugs) ? body.songSlugs : [];
-        pl.updatedAt = new Date().toISOString();
-        return json(res, 200, pl);
+        const slugs = Array.isArray(body?.songs)
+          ? body.songs.map((s) => s?.slug)
+          : Array.isArray(body?.songSlugs)
+            ? body.songSlugs
+            : [];
+        sl.songs = slugs
+          .map((slug, i) => ensureSong(slug, Array.isArray(body?.songs) ? body.songs[i] : {}))
+          .filter(Boolean);
+        sl.updatedAt = new Date().toISOString();
+        return json(res, 200, sl);
       }
       if (method === 'POST') {
         const body = await readBody(req);
-        const slug = String(body?.songSlug || '');
-        if (slug && !pl.songSlugs.includes(slug)) pl.songSlugs.push(slug);
-        pl.updatedAt = new Date().toISOString();
-        return json(res, 200, pl);
+        const ref = ensureSong(body?.songSlug, body);
+        if (ref && !sl.songs.some((s) => s.slug === ref.slug)) sl.songs.push(ref);
+        sl.updatedAt = new Date().toISOString();
+        return json(res, 200, sl);
       }
       if (method === 'DELETE') {
         const slug = url.searchParams.get('songSlug') || '';
-        pl.songSlugs = pl.songSlugs.filter((s) => s !== slug);
-        pl.updatedAt = new Date().toISOString();
-        return json(res, 200, pl);
+        sl.songs = sl.songs.filter((s) => s.slug !== slug);
+        sl.updatedAt = new Date().toISOString();
+        return json(res, 200, sl);
       }
     } else {
       if (method === 'PATCH') {
         const body = await readBody(req);
-        if (body?.name) pl.name = String(body.name);
-        if (body?.description !== undefined) pl.description = String(body.description);
-        pl.updatedAt = new Date().toISOString();
-        return json(res, 200, pl);
+        if (body?.name) sl.name = String(body.name);
+        if (body?.description !== undefined) sl.description = String(body.description);
+        sl.updatedAt = new Date().toISOString();
+        return json(res, 200, sl);
       }
       if (method === 'DELETE') {
-        state.playlists = state.playlists.filter((p) => p.id !== id);
+        state.setlists = state.setlists.filter((s) => s.id !== id);
         return json(res, 200, { ok: true });
       }
     }
@@ -133,13 +175,12 @@ const server = http.createServer(async (req, res) => {
 
   if (method === 'PUT' && path === '/api/song-status') {
     const body = await readBody(req);
-    const slug = String(body?.songSlug || '');
+    const ref = ensureSong(body?.songSlug, body);
+    if (!ref) return json(res, 400, { error: 'invalid songSlug' });
     const flag = !!body?.dontKnowYet;
-    const set = new Set(state.dontKnowYet);
-    if (flag) set.add(slug);
-    else set.delete(slug);
-    state.dontKnowYet = [...set].sort();
-    return json(res, 200, { songSlug: slug, dontKnowYet: flag });
+    const row = songs.get(ref.slug);
+    if (row) row.dontKnowYet = flag;
+    return json(res, 200, { songId: ref.songId, songSlug: ref.slug, dontKnowYet: flag });
   }
 
   json(res, 404, { error: 'not found' });

@@ -1,6 +1,6 @@
 /**
- * PATCH  /api/playlists/:id — rename / update description / sortOrder
- * DELETE /api/playlists/:id
+ * PATCH  /api/setlists/:id — rename / update description / sortOrder
+ * DELETE /api/setlists/:id
  */
 import { resolveAccessIdentity } from '../../_lib/access';
 import type { LibraryEnv } from '../../_lib/env';
@@ -11,7 +11,7 @@ import {
   readJsonBody,
   unauthorized,
 } from '../../_lib/http';
-import { deletePlaylist, updatePlaylist } from '../../_lib/library-db';
+import { deleteSetlist, updateSetlist } from '../../_lib/library-db';
 
 export const onRequestPatch: PagesFunction<LibraryEnv> = async (context) => {
   const identity = await resolveAccessIdentity(context.request, context.env);
@@ -30,7 +30,7 @@ export const onRequestPatch: PagesFunction<LibraryEnv> = async (context) => {
   }>(context.request);
   if (!body) return badRequest('invalid json');
 
-  const result = await updatePlaylist(db, id, body);
+  const result = await updateSetlist(db, id, body);
   if ('error' in result) {
     return result.status === 404 ? notFound(result.error) : badRequest(result.error);
   }
@@ -47,7 +47,7 @@ export const onRequestDelete: PagesFunction<LibraryEnv> = async (context) => {
   const id = context.params['id'];
   if (typeof id !== 'string' || !id) return badRequest('missing id');
 
-  const result = await deletePlaylist(db, id);
+  const result = await deleteSetlist(db, id);
   if ('error' in result) {
     return result.status === 404 ? notFound(result.error) : badRequest(result.error);
   }
