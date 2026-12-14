@@ -44,6 +44,10 @@ __screenshots__/
 /db/*.sqlite3-*
 .d1-migrate-*.sql
 
+# Local wrangler secrets / dev auth bypass
+.dev.vars
+.wrangler/
+
 # System files
 .DS_Store
 Thumbs.db

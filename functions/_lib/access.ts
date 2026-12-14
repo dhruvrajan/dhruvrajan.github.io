@@ -16,6 +16,8 @@ export interface AccessEnv {
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   LYRICS_ALLOWED_EMAILS?: string;
+  /** Local wrangler only — when Access env is unset, treat this email as signed in. */
+  LIBRARY_DEV_AUTH_EMAIL?: string;
 }
 
 export interface AccessIdentity {
@@ -81,7 +83,11 @@ export async function resolveAccessIdentity(
   const team = env.CF_ACCESS_TEAM_DOMAIN;
   const aud = env.CF_ACCESS_AUD;
   const allowedCsv = env.LYRICS_ALLOWED_EMAILS;
-  if (!team || !aud || !allowedCsv) return null;
+  if (!team || !aud || !allowedCsv) {
+    const devEmail = env.LIBRARY_DEV_AUTH_EMAIL?.trim();
+    if (devEmail) return { email: devEmail.toLowerCase() };
+    return null;
+  }
 
   const token = extractAccessJwt(request);
   if (!token) return null;

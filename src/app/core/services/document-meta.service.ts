@@ -10,6 +10,7 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/': DEFAULT_DESCRIPTION,
   '/events': 'Past performances by Dhruv Rajan — solo acoustic and folk in Palo Alto, CA.',
   '/setlists': 'Sample setlists and recordings from Dhruv Rajan.',
+  '/perform': 'Live song request queue for Dhruv Rajan performances.',
   '/songs': 'Songs by artist from Dhruv Rajan\'s acoustic and folk repertoire.',
   '/lyrics': 'Private lyrics browser for Dhruv Rajan’s repertoire.',
 };
@@ -46,9 +47,14 @@ export class DocumentMetaService {
   }
 
   private applyDescription(path: string): void {
-    const key =
-      path === '/lyrics' || path.startsWith('/lyrics/') ? '/lyrics' : path;
-    const description = PAGE_DESCRIPTIONS[key] ?? DEFAULT_DESCRIPTION;
+    let key = path;
+    if (path === '/lyrics' || path.startsWith('/lyrics/')) key = '/lyrics';
+    else if (path.startsWith('/request/')) key = '/request';
+    const description =
+      PAGE_DESCRIPTIONS[key] ??
+      (key === '/request'
+        ? 'Request a song during a live Dhruv Rajan performance.'
+        : DEFAULT_DESCRIPTION);
     this.meta.updateTag({ name: 'description', content: description });
   }
 

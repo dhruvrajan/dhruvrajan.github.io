@@ -1,0 +1,199 @@
+<h1 class="page-title">Live requests</h1>
+
+<div class="content perform-page">
+  <p class="page-links">
+    <a routerLink="/setlists">Setlists</a>
+    @if (!library.authenticated()) {
+      ·
+      <a class="lib-signin-link" [href]="library.signInHref('/perform')">Sign in</a>
+    }
+  </p>
+
+  @if (performances.error(); as err) {
+    <p class="lib-banner lib-banner--error" role="alert">{{ err }}</p>
+  }
+
+  @if (!library.authenticated()) {
+    <p class="lib-banner">
+      Sign in to start a performance and see live song requests.
+      <a [href]="library.signInHref('/perform')">Sign in</a>
+    </p>
+  } @else {
+    <p class="item-meta lib-signed-in">Signed in as {{ library.email() }}</p>
+
+    @if (!live()) {
+      <section class="group" aria-labelledby="start-perf-heading">
+        <h2 id="start-perf-heading" class="group-heading">Start a performance</h2>
+        <form class="lib-create__form" (submit)="$event.preventDefault(); start()">
+          <label class="visually-hidden" for="perf-name">Performance name</label>
+          <input
+            id="perf-name"
+            type="text"
+            maxlength="120"
+            placeholder="Name (optional — defaults to today)"
+            [ngModel]="newName()"
+            (ngModelChange)="newName.set($event)"
+            name="perfName"
+          />
+          <button type="submit" class="btn">Start performance</button>
+        </form>
+      </section>
+    } @else {
+      <section class="perform-live" aria-labelledby="live-perf-heading">
+        <div class="perform-live__head">
+          <div>
+            <p class="kicker">Live now</p>
+            <h2 id="live-perf-heading" class="group-heading perform-live__title">
+              {{ live()!.name }}
+              @if (newCount() > 0) {
+                <span class="perform-badge" aria-live="polite">+{{ newCount() }} new</span>
+              }
+            </h2>
+            <p class="item-meta">
+              {{ pendingCount() }} pending request{{ pendingCount() === 1 ? '' : 's' }}
+            </p>
+          </div>
+          <button type="button" class="btn btn--secondary" (click)="endLive()">End performance</button>
+        </div>
+
+        <div class="perform-share">
+          <div class="perform-share__link">
+            <label class="kicker" for="request-link">Audience link</label>
+            <div class="perform-share__row">
+              <input id="request-link" type="text" readonly [value]="publicUrl()" />
+              <button type="button" class="btn" (click)="copyLink()">Copy</button>
+            </div>
+            @if (copyNotice(); as notice) {
+              <p class="item-meta" role="status">{{ notice }}</p>
+            }
+          </div>
+          @if (qrHtml(); as svg) {
+            <div class="perform-qr" [innerHTML]="svg" title="QR code for request link"></div>
+          }
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="queue-heading">
+        <h2 id="queue-heading" class="group-heading">Incoming requests</h2>
+        <div class="perform-queue">
+          @for (card of pendingCards(); track card.key) {
+            <article
+              class="perform-card"
+              [class.perform-card--new]="isNew(card)"
+              [class.perform-card--next]="card.status === 'next'"
+            >
+              <div class="perform-card__top">
+                <div>
+                  <h3 class="perform-card__title">{{ card.title }}</h3>
+                  @if (card.artist) {
+                    <p class="perform-card__artist">{{ card.artist }}</p>
+                  }
+                </div>
+                <div class="perform-card__meta">
+                  <span class="perform-count" [attr.aria-label]="card.count + ' requests'">
+                    ×{{ card.count }}
+                  </span>
+                  <span class="item-meta">{{ relativeTime(card.newestAt) }}</span>
+                </div>
+              </div>
+              @if (requesterLine(card); as who) {
+                <p class="perform-card__who">{{ who }}</p>
+              }
+              @for (note of notes(card); track note) {
+                <p class="perform-card__note">“{{ note }}”</p>
+              }
+              <div class="perform-card__actions">
+                <button
+                  type="button"
+                  class="btn"
+                  [disabled]="card.status === 'next'"
+                  (click)="setStatus(card, 'next')"
+                >
+                  Up next
+                </button>
+                <button type="button" class="btn" (click)="setStatus(card, 'played')">Done</button>
+                <button type="button" class="btn btn--secondary" (click)="setStatus(card, 'skipped')">
+                  Skip
+                </button>
+                @if (card.status !== 'pending') {
+                  <button type="button" class="btn btn--ghost" (click)="setStatus(card, 'pending')">
+                    Undo
+                  </button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="item-meta">No pending requests yet. Share the link or QR with the audience.</p>
+          }
+        </div>
+      </section>
+
+      @if (recommendations().length) {
+        <section class="group" aria-labelledby="recs-heading">
+          <h2 id="recs-heading" class="group-heading">Recommendations</h2>
+          <p class="item-meta">Songs people asked for that aren’t in the catalog yet.</p>
+          <ul class="perform-recs">
+            @for (rec of recommendations(); track rec.id) {
+              <li>
+                <span class="item-title">{{ rec.title }}</span>
+                <span class="item-meta">{{ rec.artist }}</span>
+                @if (rec.requesterName) {
+                  <span class="item-meta">· {{ rec.requesterName }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (historyCards().length) {
+        <section class="group">
+          <button
+            type="button"
+            class="perform-history-toggle"
+            (click)="historyOpen.set(!historyOpen())"
+            [attr.aria-expanded]="historyOpen()"
+          >
+            {{ historyOpen() ? 'Hide' : 'Show' }} done / skipped ({{ historyCards().length }})
+          </button>
+          @if (historyOpen()) {
+            <div class="perform-queue perform-queue--history">
+              @for (card of historyCards(); track card.key) {
+                <article class="perform-card perform-card--history">
+                  <div class="perform-card__top">
+                    <div>
+                      <h3 class="perform-card__title">{{ card.title }}</h3>
+                      @if (card.artist) {
+                        <p class="perform-card__artist">{{ card.artist }}</p>
+                      }
+                    </div>
+                    <span class="lib-badge">{{ card.status === 'played' ? 'Done' : 'Skipped' }}</span>
+                  </div>
+                  <div class="perform-card__actions">
+                    <button type="button" class="btn btn--ghost" (click)="setStatus(card, 'pending')">
+                      Undo
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+
+    @if (past().length) {
+      <section class="group" aria-labelledby="past-perf-heading">
+        <h2 id="past-perf-heading" class="group-heading">Past performances</h2>
+        <ul class="plain-list">
+          @for (p of past(); track p.id) {
+            <li>
+              <span class="item-title">{{ p.name }}</span>
+              <span class="item-meta">{{ dateLabel(p.startedAt) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

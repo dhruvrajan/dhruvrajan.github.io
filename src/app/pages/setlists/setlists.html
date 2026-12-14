@@ -3,6 +3,10 @@
 <div class="content">
   <p class="page-links">
     <a routerLink="/songs">Songs by Artist</a>
+    @if (library.authenticated()) {
+      ·
+      <a routerLink="/perform">Live requests</a>
+    }
     @if (!library.authenticated()) {
       ·
       <a class="lib-signin-link" [href]="library.signInHref('/setlists')">Sign in</a>

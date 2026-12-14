@@ -1,0 +1,359 @@
+/* Live performance performer queue + audience request pages */
+
+.perform-page .perform-live {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.perform-live__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.perform-live__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.perform-badge {
+  display: inline-block;
+  font-family: var(--font-kicker);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--accent);
+  padding: 0.2rem 0.45rem;
+  animation: perform-pulse 1.2s ease-in-out 2;
+}
+
+@keyframes perform-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.perform-share {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .perform-share {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.perform-share__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.perform-share__row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 70%, white);
+  color: var(--ink);
+}
+
+.perform-qr {
+  width: 9rem;
+  height: 9rem;
+  padding: 0.4rem;
+  border: 1px solid var(--ink);
+  background: white;
+}
+
+.perform-qr svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: var(--ink);
+}
+
+.perform-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.perform-card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 55%, white);
+  transition: background 0.35s ease, border-color 0.35s ease;
+}
+
+.perform-card--new {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.perform-card--next {
+  border-color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.perform-card--history {
+  opacity: 0.88;
+}
+
+.perform-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.perform-card__title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.perform-card__artist {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.perform-card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.perform-count {
+  font-family: var(--font-kicker);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.perform-card__who,
+.perform-card__note {
+  margin: 0.45rem 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.perform-card__note {
+  font-family: var(--font-italic);
+  font-style: italic;
+}
+
+.perform-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+
+.perform-card__actions .btn {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+.perform-recs {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.perform-recs li {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+}
+
+.perform-history-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Audience request page — mobile-first */
+.request-page {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0 0 2.5rem;
+}
+
+.request-hero {
+  margin-bottom: 1.25rem;
+}
+
+.request-confirm {
+  animation: perform-pulse 0.8s ease-in-out 1;
+}
+
+.request-confirm--unknown {
+  border-color: color-mix(in srgb, var(--accent-warm) 40%, var(--line));
+}
+
+.request-mine__list,
+.request-board,
+.request-song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.request-mine__list li,
+.request-board li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.request-status-pill {
+  margin-left: auto;
+  font-family: var(--font-kicker);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  padding: 0.15rem 0.4rem;
+}
+
+.request-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.request-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.request-search {
+  display: block;
+  margin: 0 0 0.75rem;
+}
+
+.request-search input,
+.request-field input {
+  width: 100%;
+  font: inherit;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--paper) 70%, white);
+  color: var(--ink);
+}
+
+.request-field {
+  display: block;
+  margin: 0.65rem 0;
+}
+
+.request-field span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.request-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.request-song-list li {
+  border-top: 1px solid var(--line);
+}
+
+.request-song {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0.75rem 0.15rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-height: 3rem;
+  touch-action: manipulation;
+}
+
+.request-song:hover .item-title,
+.request-song:focus-visible .item-title {
+  color: var(--accent);
+}
+
+.request-song-list--favorites .request-song {
+  padding: 0.85rem 0.15rem;
+}
+
+.request-song-list--favorites .item-title {
+  font-size: 1.1rem;
+}
+
+.request-unknown-link {
+  margin: 1rem 0 0;
+}
+
+.request-ended {
+  padding: 2rem 0;
+  text-align: left;
+}
+
+.request-status {
+  padding: 2rem 0;
+}
+
+/* Compact chrome on audience request route */
+body:has(.request-page) .site-nav {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  body:has(.request-page) .site-footer {
+    font-size: 0.85rem;
+  }
+}
