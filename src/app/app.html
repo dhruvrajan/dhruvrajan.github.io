@@ -15,6 +15,11 @@
       <a routerLink="/setlists" routerLinkActive="is-active" ariaCurrentWhenActive="page"
         >Setlists</a
       >
+      @if (library.authenticated()) {
+        <a routerLink="/perform" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+          >Perform</a
+        >
+      }
       <a routerLink="/songs" routerLinkActive="is-active" ariaCurrentWhenActive="page"
         >Songs by Artist</a
       >

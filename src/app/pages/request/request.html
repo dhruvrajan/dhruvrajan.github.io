@@ -1,0 +1,223 @@
+<div class="request-page">
+  @if (loading()) {
+    <p class="item-meta request-status">Loading…</p>
+  } @else if (ended()) {
+    <section class="request-ended" aria-labelledby="ended-heading">
+      <p class="kicker">Song requests</p>
+      <h1 id="ended-heading" class="page-title">This performance has ended</h1>
+      <p class="item-meta">Thanks for coming — requests are closed for now.</p>
+    </section>
+  } @else if (performance(); as perf) {
+    <header class="request-hero">
+      <p class="kicker">Request a song</p>
+      <h1 class="page-title">{{ perf.name }}</h1>
+      <p class="item-meta">Pick something Dhruv knows, or suggest a new one.</p>
+    </header>
+
+    @if (error(); as err) {
+      <p class="lib-banner lib-banner--error" role="alert">{{ err }}</p>
+    }
+
+    @if (confirmMessage(); as msg) {
+      <p
+        class="lib-banner request-confirm"
+        [class.request-confirm--unknown]="confirmKind() === 'unknown'"
+        role="status"
+      >
+        {{ msg }}
+      </p>
+    }
+
+    @if (myRequests().length) {
+      <section class="request-mine" aria-labelledby="mine-heading">
+        <h2 id="mine-heading" class="group-heading">Your requests</h2>
+        <ul class="request-mine__list">
+          @for (r of myRequests(); track r.id) {
+            <li>
+              <span class="item-title">{{ r.title }}</span>
+              @if (r.artist) {
+                <span class="item-meta">{{ r.artist }}</span>
+              }
+              <span class="request-status-pill">{{ statusLabel(r.status) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (selected(); as song) {
+      <section class="request-form group" aria-labelledby="submit-heading">
+        <h2 id="submit-heading" class="group-heading">Request “{{ song.title }}”</h2>
+        <p class="item-meta">{{ song.artist }}</p>
+        <label class="request-field">
+          <span>Your name (optional)</span>
+          <input
+            type="text"
+            maxlength="100"
+            [ngModel]="requesterName()"
+            (ngModelChange)="requesterName.set($event)"
+            name="requesterName"
+            autocomplete="nickname"
+          />
+        </label>
+        <label class="request-field">
+          <span>Short note (optional)</span>
+          <input
+            type="text"
+            maxlength="200"
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event)"
+            name="note"
+          />
+        </label>
+        <div class="request-form__actions">
+          <button type="button" class="btn" [disabled]="submitting()" (click)="submitCatalog()">
+            {{ submitting() ? 'Sending…' : 'Send request' }}
+          </button>
+          <button type="button" class="btn btn--ghost" (click)="clearSelected()">Cancel</button>
+        </div>
+      </section>
+    } @else if (unknownOpen()) {
+      <section class="request-form group" aria-labelledby="unknown-heading">
+        <h2 id="unknown-heading" class="group-heading">Don’t see your song?</h2>
+        <p class="item-meta">Suggest a title and artist for next time.</p>
+        <label class="request-field">
+          <span>Song title</span>
+          <input
+            type="text"
+            maxlength="100"
+            required
+            [ngModel]="unknownTitle()"
+            (ngModelChange)="unknownTitle.set($event)"
+            name="unknownTitle"
+          />
+        </label>
+        <label class="request-field">
+          <span>Artist</span>
+          <input
+            type="text"
+            maxlength="100"
+            required
+            [ngModel]="unknownArtist()"
+            (ngModelChange)="unknownArtist.set($event)"
+            name="unknownArtist"
+          />
+        </label>
+        <label class="request-field">
+          <span>Your name (optional)</span>
+          <input
+            type="text"
+            maxlength="100"
+            [ngModel]="requesterName()"
+            (ngModelChange)="requesterName.set($event)"
+            name="requesterNameUnknown"
+          />
+        </label>
+        <label class="request-field">
+          <span>Short note (optional)</span>
+          <input
+            type="text"
+            maxlength="200"
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event)"
+            name="noteUnknown"
+          />
+        </label>
+        <div class="request-form__actions">
+          <button type="button" class="btn" [disabled]="submitting()" (click)="submitUnknown()">
+            {{ submitting() ? 'Sending…' : 'Send recommendation' }}
+          </button>
+          <button type="button" class="btn btn--ghost" (click)="closeUnknown()">Cancel</button>
+        </div>
+      </section>
+    } @else {
+      @if (crowdFavorites().length) {
+        <section class="group" aria-labelledby="favorites-heading">
+          <h2 id="favorites-heading" class="group-heading">Crowd favorites</h2>
+          <p class="item-meta">Widely known songs from tonight’s catalog.</p>
+          <ul class="request-song-list request-song-list--favorites">
+            @for (song of crowdFavorites(); track song.slug) {
+              <li>
+                <button type="button" class="request-song" (click)="selectSong(song)">
+                  <span class="item-title">{{ song.title }}</span>
+                  <span class="item-meta">{{ song.artist }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="group" aria-labelledby="all-songs-heading">
+        <div class="request-toolbar">
+          <h2 id="all-songs-heading" class="group-heading">All songs</h2>
+          <div class="request-sort" role="group" aria-label="Sort songs">
+            <button
+              type="button"
+              class="lib-chip"
+              [class.lib-chip--on]="sortMode() === 'popular'"
+              (click)="sortMode.set('popular')"
+            >
+              Most popular
+            </button>
+            <button
+              type="button"
+              class="lib-chip"
+              [class.lib-chip--on]="sortMode() === 'az'"
+              (click)="sortMode.set('az')"
+            >
+              A–Z
+            </button>
+          </div>
+        </div>
+        <label class="request-search">
+          <span class="visually-hidden">Search songs</span>
+          <input
+            type="search"
+            placeholder="Search title or artist"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+            name="songQuery"
+            autocomplete="off"
+          />
+        </label>
+        <ul class="request-song-list">
+          @for (song of filteredSongs(); track song.slug) {
+            <li>
+              <button type="button" class="request-song" (click)="selectSong(song)">
+                <span class="item-title">{{ song.title }}</span>
+                <span class="item-meta">{{ song.artist }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="item-meta">No matching songs.</li>
+          }
+        </ul>
+        <p class="request-unknown-link">
+          <button type="button" class="btn btn--secondary" (click)="openUnknown()">
+            Don’t see your song?
+          </button>
+        </p>
+      </section>
+    }
+
+    @if (board().length) {
+      <section class="group" aria-labelledby="board-heading">
+        <h2 id="board-heading" class="group-heading">Tonight’s requests</h2>
+        <ul class="request-board">
+          @for (item of board(); track item.key) {
+            <li>
+              <span class="item-title">{{ item.title }}</span>
+              @if (item.count > 1) {
+                <span class="perform-count">×{{ item.count }}</span>
+              }
+              <span class="request-status-pill">{{ statusLabel(item.status) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (error(); as err) {
+    <p class="lib-banner lib-banner--error" role="alert">{{ err }}</p>
+  }
+</div>

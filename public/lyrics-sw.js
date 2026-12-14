@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var CACHE = "lyrics-shell-v11";
+  var CACHE = "lyrics-shell-v12";
   var SHELL = [
     "/",
     "/lyrics",
@@ -28,6 +28,11 @@
 
   function isLibraryApi(pathname) {
     return pathname === "/api" || pathname.indexOf("/api/") === 0;
+  }
+
+  /** Audience request SPA routes — never cache as offline shell. */
+  function isRequestAppPath(pathname) {
+    return pathname === "/request" || pathname.indexOf("/request/") === 0;
   }
 
   function isEncSong(url) {
@@ -65,7 +70,7 @@
       var u = new URL(url, self.location.origin);
       if (u.origin !== self.location.origin) return false;
       var p = u.pathname;
-      if (isLyricsApi(p) || isLibraryApi(p)) return false;
+      if (isLyricsApi(p) || isLibraryApi(p) || isRequestAppPath(p)) return false;
       if (SHELL.indexOf(p) !== -1) return true;
       if (p === "/lyrics-sw.js") return true;
       if (p.indexOf("/assets/css/") === 0) return true;
@@ -187,8 +192,8 @@
       return;
     }
 
-    // Never intercept passphrase or library APIs — network only, no cache.
-    if (isLyricsApi(pathname) || isLibraryApi(pathname)) return;
+    // Never intercept passphrase, library/performance APIs, or /request pages.
+    if (isLyricsApi(pathname) || isLibraryApi(pathname) || isRequestAppPath(pathname)) return;
 
     var enc = isEncSong(req.url);
     if (!isShellAsset(req.url) && !enc) return;

@@ -29,7 +29,8 @@
               "src/styles.css"
             ],
             "allowedCommonJsDependencies": [
-              "pako"
+              "pako",
+              "uqr"
             ]
           },
           "configurations": {

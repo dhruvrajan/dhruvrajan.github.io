@@ -18,6 +18,16 @@ export const routes: Routes = [
     title: 'Setlists & Recordings · Dhruv Rajan',
   },
   {
+    path: 'perform',
+    loadComponent: () => import('./pages/perform/perform').then((m) => m.PerformPage),
+    title: 'Live requests · Dhruv Rajan',
+  },
+  {
+    path: 'request/:code',
+    loadComponent: () => import('./pages/request/request').then((m) => m.RequestPage),
+    title: 'Request a song · Dhruv Rajan',
+  },
+  {
     path: 'songs',
     loadComponent: () => import('./pages/songs/songs').then((m) => m.SongsPage),
     title: 'Songs by Artist · Dhruv Rajan',

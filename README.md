@@ -66,8 +66,17 @@ Pages Function APIs (Access JWT from `Cf-Access-Jwt-Assertion` or
 | `POST` | `/api/setlists/:id/songs` | Add `{ songSlug, title?, artist? }` (upserts `songs.id`) |
 | `DELETE` | `/api/setlists/:id/songs?songSlug=` | Remove song |
 | `PUT` | `/api/song-status` | `{ songSlug, dontKnowYet, title?, artist? }` — returns `{ songId, songSlug, dontKnowYet }` |
+| `GET`/`POST` | `/api/performances` | List / start live performance (ends any previous live one) |
+| `POST` | `/api/performances/:id/end` | End performance |
+| `GET` | `/api/performances/:id/requests` | Grouped live queue + recommendations |
+| `PATCH` | `/api/requests/:id` | `{ status: pending\|next\|played\|skipped }` |
+| `GET` | `/api/recommendations` | Unknown-song recommendations (`?performanceId=`) |
+| `GET` | `/api/public/performances/:code` | Public: name, status, known songs, request board |
+| `POST` | `/api/public/performances/:code/requests` | Public song request (rate-limited) |
 
-D1 stores setlist metadata, surrogate song ids, and status flags only — never lyrics or passphrases. Each setlist on `/setlists` can download a client-side PDF (title, description, numbered songs with catalog tuning/capo).
+Performer UI: `/perform` (Access). Audience UI: `/request/:code` (public — must not be behind Cloudflare Access). Crowd favorites use `public/assets/site-data/song-popularity.json` recognizability tiers (not request counts).
+
+D1 stores setlist metadata, surrogate song ids, performance requests, and status flags only — never lyrics or passphrases. Each setlist on `/setlists` can download a client-side PDF (title, description, numbered songs with catalog tuning/capo).
 
 If the Actions token lacks D1 write scope, create database `dhruv-music-library`
 in the dashboard and bind it to Pages project `dhruv-music` as `LIBRARY_DB`,

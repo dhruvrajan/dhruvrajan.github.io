@@ -4,11 +4,13 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map, startWith } from 'rxjs/operators';
 import { LibraryService } from './core/services/library.service';
 
-const NARROW_PATHS = new Set(['/events', '/setlists', '/songs']);
+const NARROW_PATHS = new Set(['/events', '/setlists', '/songs', '/perform']);
 
 function isNarrowPath(path: string): boolean {
   if (NARROW_PATHS.has(path)) return true;
-  return path === '/lyrics' || path.startsWith('/lyrics/');
+  if (path === '/lyrics' || path.startsWith('/lyrics/')) return true;
+  if (path.startsWith('/request/')) return true;
+  return false;
 }
 
 @Component({
