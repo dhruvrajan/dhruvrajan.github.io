@@ -56,3 +56,21 @@
   padding: 0.3rem 0.4rem;
   border-radius: 6px;
 }
+
+/* Optional "About this song" background on the song list */
+.song-background {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.song-background summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.song-background p {
+  margin: 0.4rem 0 0;
+  line-height: 1.5;
+  max-width: 70ch;
+}

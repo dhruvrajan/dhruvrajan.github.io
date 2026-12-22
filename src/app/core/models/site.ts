@@ -15,6 +15,8 @@ export interface Song {
   tuning_unverified?: boolean;
   youtube_link?: string | null;
   soundcloud_link?: string | null;
+  /** Optional background paragraphs (writer, release, meaning), shown on the lyrics page. */
+  background?: string[];
 }
 
 export interface SetlistSong {
