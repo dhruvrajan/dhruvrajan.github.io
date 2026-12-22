@@ -491,6 +491,9 @@ export const SETLISTS = [
         "title": "Willie o' Winsbury"
       },
       {
+        "title": "There Were Roses"
+      },
+      {
         "title": "Mary and the Soldier"
       },
       {

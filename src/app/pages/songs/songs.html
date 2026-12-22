@@ -112,6 +112,14 @@
                 <app-song-library-controls [slug]="lyricsSlug(song)" />
                 <a class="lyrics-quick" [href]="'/lyrics/song/' + lyricsSlug(song)">Lyrics</a>
               </span>
+              @if (song.background?.length) {
+                <details class="song-background">
+                  <summary>About this song</summary>
+                  @for (para of song.background; track $index) {
+                    <p>{{ para }}</p>
+                  }
+                </details>
+              }
             </li>
           }
         </ul>

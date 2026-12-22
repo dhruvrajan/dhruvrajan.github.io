@@ -189,6 +189,7 @@ export class RepertoireService {
         if (song.tuning) row['tuning'] = song.tuning;
         if (song.capo != null) row['capo'] = song.capo;
         if (song.tuning_unverified) row['tuning_unverified'] = true;
+        if (song.background?.length) row['background'] = song.background;
         return row;
       }),
     );

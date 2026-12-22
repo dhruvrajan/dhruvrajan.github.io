@@ -393,6 +393,11 @@
         meta.capo = instruments[0].capo;
         meta.tuning_unverified = !!instruments[0].unverified;
       }
+      if (Array.isArray(entry.background) && entry.background.length) {
+        meta.background = entry.background.map(String);
+      } else if (typeof entry.background === "string" && entry.background.trim()) {
+        meta.background = [entry.background.trim()];
+      }
       state.songsMetaBySlug[slug] = meta;
       state.songsMetaList.push({
         slug: slug,

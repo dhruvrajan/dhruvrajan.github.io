@@ -1282,3 +1282,28 @@ body.lyrics-text--lg .lb-layout-desktop .lb-lyrics {
     font-size: 11.5pt !important;
   }
 }
+
+/* Song background (writer, release, meaning) shown under the lyrics */
+.lb-background {
+  margin: calc(var(--lb-space) * 2) 0 0;
+  padding: calc(var(--lb-space) * 1.5) 0 0;
+  border-top: 1px solid var(--lb-border);
+  color: var(--lb-muted);
+}
+
+.lb-background__heading {
+  margin: 0 0 calc(var(--lb-space) * 0.75);
+  font-size: var(--lb-size);
+  font-weight: 600;
+}
+
+.lb-background__text {
+  margin: 0 0 calc(var(--lb-space) * 0.75);
+  font-size: var(--lb-size-sm, var(--lb-size));
+  line-height: 1.5;
+  max-width: 70ch;
+}
+
+.lb-background__text:last-child {
+  margin-bottom: 0;
+}

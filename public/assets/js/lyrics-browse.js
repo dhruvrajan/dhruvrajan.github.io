@@ -264,6 +264,11 @@
       if (Array.isArray(entry.instruments) && entry.instruments.length) {
         meta.instruments = entry.instruments;
       }
+      if (Array.isArray(entry.background) && entry.background.length) {
+        meta.background = entry.background.map(String);
+      } else if (typeof entry.background === "string" && entry.background.trim()) {
+        meta.background = [entry.background.trim()];
+      }
       metaByTitleSlug[slug] = meta;
     });
   }
@@ -1538,6 +1543,27 @@
     return html;
   }
 
+  function songBackgroundHtml(meta) {
+    var bg = metaForSong(meta).background;
+    if (!Array.isArray(bg)) return "";
+    var paras = bg
+      .map(function (p) {
+        return String(p || "").trim();
+      })
+      .filter(Boolean);
+    if (!paras.length) return "";
+    return (
+      '<section class="lb-background" aria-labelledby="lb-background-heading">' +
+      '<h3 class="lb-background__heading" id="lb-background-heading">About this song</h3>' +
+      paras
+        .map(function (p) {
+          return '<p class="lb-background__text">' + escapeHtml(p) + "</p>";
+        })
+        .join("") +
+      "</section>"
+    );
+  }
+
   function renderSongBody(slug, meta, details) {
     var body = $("#lb-song-body", els.song);
     if (!body) return;
@@ -1688,6 +1714,9 @@
     html += '<div id="lb-song-body">';
     html += songBodyHtml(slug, meta, details, hasChords);
     html += "</div>";
+
+    var backgroundHtml = songBackgroundHtml(meta);
+    if (backgroundHtml) html += backgroundHtml;
 
     html += '<div class="lb-dock">';
     html += '<div class="lb-dock__nav">';

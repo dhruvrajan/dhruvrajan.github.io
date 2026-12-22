@@ -396,7 +396,8 @@ export const SONG_POPULARITY: Readonly<Record<string, PopularityTier>> = {
   "joy-to-the-world-traditional": 2,
   "the-first-noel-traditional": 2,
   "deck-the-halls-traditional": 2,
-  "we-wish-you-a-merry-christmas-traditional": 2
+  "we-wish-you-a-merry-christmas-traditional": 2,
+  "there-were-roses-the-dubliners": 3
 } as const;
 
 export function popularityTier(slug: string): PopularityTier {

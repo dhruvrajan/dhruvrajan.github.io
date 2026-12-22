@@ -5543,5 +5543,25 @@
     ],
     "youtube_link": null,
     "soundcloud_link": null
+  },
+  {
+    "title": "There Were Roses",
+    "instrument": "guitar",
+    "artist": "The Dubliners",
+    "instruments": [
+      {
+        "name": "Guitar",
+        "tuning": "Standard (EADGBE)",
+        "capo": 0,
+        "unverified": true
+      }
+    ],
+    "youtube_link": null,
+    "soundcloud_link": null,
+    "background": [
+      "Written by Tommy Sands, a Northern Irish folk singer-songwriter from County Down.",
+      "Released in 1985 on Tommy Sands' debut solo album Singing of the Times, and recorded the same year by Mick Moloney, Robbie O'Connell and Jimmy Keane as the title track of There Were Roses. The Dubliners later covered it, including on 40 Years of the Dubliners (2005), and Dubliners singer Paddy Reilly recorded it on Now (1988).",
+      "Based on a true story from the summer of 1973, during the Troubles, near Mayobridge, County Down. Two close friends of Sands, one Protestant and one Catholic, who used to meet for music on the Ryan Road, were killed in sectarian tit-for-tat violence: Republican paramilitaries killed the Protestant friend near Newry, and Loyalist paramilitaries retaliated by killing his Catholic friend. Sands spent roughly ten years writing the song so that it would not sound partisan. He originally used the men's real names, Isaac Scott and Sean McDonnell, before changing them to Allan Bell and Sean O'Malley at a family's request. The \"roses\" recall the roses blooming in an arch outside his family home that summer."
+    ]
   }
 ]
