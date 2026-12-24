@@ -774,7 +774,7 @@ export const SONGS = [
     "soundcloud_link": null
   },
   {
-    "title": "Bour\u00e9e",
+    "title": "Bourée",
     "instrument": "guitar",
     "artist": "Jethro Tull",
     "instruments": [
@@ -2973,8 +2973,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3185,8 +3184,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3200,8 +3198,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3215,8 +3212,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3230,8 +3226,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3245,8 +3240,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3260,8 +3254,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3275,8 +3268,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3290,8 +3282,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3304,9 +3295,8 @@ export const SONGS = [
     "instruments": [
       {
         "name": "Guitar",
-        "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "tuning": "High-strung (E4A3D4G4B3E4)",
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3320,8 +3310,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3335,8 +3324,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3350,8 +3338,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3365,8 +3352,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3409,8 +3395,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3424,8 +3409,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3439,8 +3423,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Half step down (EbAbDbGbBbEb)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3483,8 +3466,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 2,
-        "unverified": true
+        "capo": 2
       }
     ],
     "youtube_link": null,
@@ -3498,8 +3480,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 3,
-        "unverified": true
+        "capo": 1
       }
     ],
     "youtube_link": null,
@@ -3528,8 +3509,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3617,8 +3597,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3646,8 +3625,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3675,8 +3653,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3690,8 +3667,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3705,8 +3681,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3720,8 +3695,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3735,8 +3709,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3779,8 +3752,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -3794,8 +3766,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -4672,8 +4643,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -4687,8 +4657,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -4697,13 +4666,12 @@ export const SONGS = [
   {
     "title": "(Don't Fear) The Reaper",
     "instrument": "guitar",
-    "artist": "Blue \u00d6yster Cult",
+    "artist": "Blue Öyster Cult",
     "instruments": [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
@@ -5290,8 +5258,7 @@ export const SONGS = [
       {
         "name": "Guitar",
         "tuning": "Standard (EADGBE)",
-        "capo": 0,
-        "unverified": true
+        "capo": 0
       }
     ],
     "youtube_link": null,
