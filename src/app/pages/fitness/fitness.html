@@ -28,7 +28,24 @@
   </nav>
 
   @if (error()) {
-    <p class="fit-banner fit-banner--error" role="alert">{{ error() }}</p>
+    <div class="fit-banner fit-banner--error" role="alert">
+      <p>{{ error() }}</p>
+      @if (parseFailed()) {
+        <div class="fit-actions">
+          <button
+            type="button"
+            class="fit-btn fit-btn--primary"
+            (click)="tab() === 'plans' ? formatPlan() : formatWithAi()"
+            [disabled]="parseBusy()"
+          >
+            {{ parseBusy() ? 'Retrying…' : 'Retry Format' }}
+          </button>
+          @if (tab() === 'log') {
+            <button type="button" class="fit-btn" (click)="startManual()">Manual</button>
+          }
+        </div>
+      }
+    </div>
   }
   @if (notice()) {
     <p class="fit-banner" role="status">{{ notice() }}</p>
@@ -46,7 +63,7 @@
         id="fit-raw"
         class="fit-textarea"
         rows="4"
-        placeholder="bench 135x8, 155x5, 155x5; 10 pull-ups"
+        placeholder="Save my personal bests&#10;&#10;Squat 3x8 265&#10;Bench 3x8 165&#10;Overhead Press 3x10 75"
         [ngModel]="rawText()"
         (ngModelChange)="rawText.set($event)"
       ></textarea>
@@ -476,7 +493,7 @@
         id="fit-plan-raw"
         class="fit-textarea"
         rows="3"
-        placeholder="Squat 5x5&#10;Bench 3x8&#10;Row 3x10"
+        placeholder="Upper day&#10;&#10;Bench 3x8 165&#10;Overhead Press 3x10 75&#10;Row 3x5 115"
         [ngModel]="planRaw()"
         (ngModelChange)="planRaw.set($event)"
       ></textarea>

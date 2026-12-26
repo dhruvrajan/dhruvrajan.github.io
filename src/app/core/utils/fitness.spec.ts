@@ -5,11 +5,15 @@ import {
   isPublicFitnessAssetPath,
   parseFitnessAllowedEmails,
 } from '../../../../shared/fitness-auth';
-import { canonicalExerciseName, exerciseNameKey } from '../../../../shared/fitness-exercises';
 import {
-  fallbackParsePlan,
-  fallbackParseWorkout,
-} from '../../../../shared/fitness-parse-fallback';
+  aiFinishReason,
+  extractAiResponseText,
+  extractJsonObject,
+  isLikelyTruncatedJson,
+  isTruncatedAiResult,
+} from '../../../../shared/fitness-ai-response';
+import { canonicalExerciseName, exerciseNameKey } from '../../../../shared/fitness-exercises';
+import { expandWorkoutSets } from '../../../../shared/fitness-parse-expand';
 import { toLb, toMeters } from '../../../../shared/fitness-units';
 import {
   isoInWeek,
@@ -71,23 +75,132 @@ describe('fitness-units', () => {
   });
 });
 
-describe('fitness-parse fallback', () => {
-  it('parses a mixed strength/bodyweight log', () => {
-    const parsed = fallbackParseWorkout('bench 135x8, 155x5, 155x5; 10 pull-ups');
-    expect(parsed.sets.length).toBeGreaterThanOrEqual(4);
-    expect(parsed.sets[0]!.exerciseName.toLowerCase()).toContain('bench');
-    expect(parsed.sets[0]!.weight).toBe(135);
-    expect(parsed.sets[0]!.reps).toBe(8);
-    expect(parsed.sets[0]!.weightUnit).toBe('lb');
-    const pull = parsed.sets.find((s) => s.exerciseName.toLowerCase().includes('pull'));
-    expect(pull?.reps).toBe(10);
-    expect(pull?.weight).toBeNull();
+describe('fitness AI response extraction', () => {
+  const sampleJson = JSON.stringify({
+    title: 'Personal bests',
+    notes: 'Save my personal bests',
+    workoutType: 'strength',
+    entries: [
+      {
+        exerciseName: 'Squat',
+        setKind: 'strength',
+        setCount: 3,
+        reps: 8,
+        weight: 265,
+        weightUnit: 'lb',
+      },
+    ],
   });
 
-  it('parses a simple plan list', () => {
-    const parsed = fallbackParsePlan('Squat 5x5\nBench 3x8\nRow 3x10');
-    expect(parsed.items.length).toBe(3);
-    expect(parsed.items[0]!.exerciseName.toLowerCase()).toContain('squat');
+  it('reads legacy string response', () => {
+    const text = extractAiResponseText({ response: sampleJson });
+    expect(text).toContain('"Squat"');
+    const json = extractJsonObject(text) as { entries: unknown[] };
+    expect(json.entries).toHaveLength(1);
+  });
+
+  it('reads choices[0].message.content and ignores non-string response object', () => {
+    const text = extractAiResponseText({
+      response: { id: 'resp_1', output: [] },
+      choices: [{ message: { role: 'assistant', content: sampleJson } }],
+    });
+    expect(text).toBe(sampleJson);
+    const json = extractJsonObject(text) as {
+      title: string;
+      entries: Array<{ weight: number; setCount: number }>;
+    };
+    expect(json.title).toBe('Personal bests');
+    expect(json.entries[0]!.weight).toBe(265);
+    expect(json.entries[0]!.setCount).toBe(3);
+  });
+
+  it('reads gpt-oss style choices-only payload', () => {
+    const text = extractAiResponseText({
+      choices: [{ index: 0, message: { content: sampleJson } }],
+    });
+    expect(extractJsonObject(text)).toMatchObject({ workoutType: 'strength' });
+  });
+
+  it('joins array message content parts', () => {
+    const text = extractAiResponseText({
+      choices: [
+        {
+          message: {
+            content: [{ type: 'text', text: '{"title":"' }, { type: 'text', text: 'A"}' }],
+          },
+        },
+      ],
+    });
+    expect(extractJsonObject(text)).toEqual({ title: 'A' });
+  });
+
+  it('extracts JSON from fenced markdown', () => {
+    const fenced = 'Here you go:\n```json\n' + sampleJson + '\n```\n';
+    expect(extractJsonObject(fenced)).toMatchObject({ title: 'Personal bests' });
+  });
+
+  it('returns empty for unusable payloads', () => {
+    expect(extractAiResponseText({ response: { nested: true } })).toBe('');
+    expect(extractAiResponseText(null)).toBe('');
+    expect(extractJsonObject('not json')).toBeNull();
+  });
+
+  it('detects truncated JSON and length finish_reason', () => {
+    const truncated = '{"title":"PBs","entries":[{"exerciseName":"Squat","setCount":3,"reps":';
+    expect(isLikelyTruncatedJson(truncated)).toBe(true);
+    expect(extractJsonObject(truncated)).toBeNull();
+    expect(aiFinishReason({ choices: [{ finish_reason: 'length', message: { content: truncated } }] })).toBe(
+      'length',
+    );
+    expect(
+      isTruncatedAiResult(
+        { choices: [{ finish_reason: 'length', message: { content: truncated } }] },
+        truncated,
+      ),
+    ).toBe(true);
+    expect(isLikelyTruncatedJson(sampleJson)).toBe(false);
+  });
+});
+
+describe('fitness compact set expansion', () => {
+  it('expands setCount entries for a five-lift personal-bests log', () => {
+    const sets = expandWorkoutSets({
+      title: 'Personal bests',
+      notes: 'Save my personal bests',
+      workoutType: 'strength',
+      entries: [
+        { exerciseName: 'Squat', setCount: 3, reps: 8, weight: 265, weightUnit: 'lb' },
+        { exerciseName: 'Bench', setCount: 3, reps: 8, weight: 165, weightUnit: 'lb' },
+        { exerciseName: 'Overhead Press', setCount: 3, reps: 10, weight: 75, weightUnit: 'lb' },
+        { exerciseName: 'Row', setCount: 3, reps: 5, weight: 115, weightUnit: 'lb' },
+        { exerciseName: 'Deadlift', setCount: 3, reps: 6, weight: 325, weightUnit: 'lb' },
+      ],
+    });
+    expect(sets).toHaveLength(15);
+    expect(sets.filter((s) => s.exerciseName.toLowerCase().includes('squat'))).toHaveLength(3);
+    expect(sets.filter((s) => s.exerciseName.toLowerCase().includes('bench'))).toHaveLength(3);
+    expect(sets[0]).toMatchObject({ reps: 8, weight: 265, weightUnit: 'lb' });
+    expect(sets[sets.length - 1]).toMatchObject({ reps: 6, weight: 325 });
+  });
+
+  it('keeps distinct prescriptions as separate entries', () => {
+    const sets = expandWorkoutSets({
+      entries: [
+        { exerciseName: 'Bench Press', setCount: 1, reps: 8, weight: 135 },
+        { exerciseName: 'Bench Press', setCount: 2, reps: 5, weight: 155 },
+      ],
+    });
+    expect(sets).toHaveLength(3);
+    expect(sets.map((s) => s.weight)).toEqual([135, 155, 155]);
+  });
+
+  it('still accepts a legacy expanded sets array', () => {
+    const sets = expandWorkoutSets({
+      sets: [{ exerciseName: 'Pull-Up', setKind: 'bodyweight', reps: 10, weight: null }],
+    });
+    expect(sets).toHaveLength(1);
+    expect(sets[0]!.exerciseName).toBe('Pull-Up');
+    expect(sets[0]!.reps).toBe(10);
   });
 });
 

@@ -200,91 +200,6 @@ function buildWeekDetail(weekParam) {
   };
 }
 
-function fallbackParseWorkout(text) {
-  const sets = [];
-  for (const chunk of String(text || '')
-    .split(/[;\n]+/)
-    .map((s) => s.trim())
-    .filter(Boolean)) {
-    const weightSets = chunk.match(
-      /^(.+?)\s+((?:\d+(?:\.\d+)?(?:\s*(?:lb|lbs|kg|kgs))?\s*x\s*\d+\s*(?:,\s*)?)+)/i,
-    );
-    if (weightSets) {
-      const name = canonicalExerciseName(weightSets[1]) || weightSets[1].trim();
-      for (const part of weightSets[2].split(',').map((p) => p.trim()).filter(Boolean)) {
-        const m = part.match(/^(\d+(?:\.\d+)?)\s*(lb|lbs|kg|kgs)?\s*x\s*(\d+)$/i);
-        if (!m) continue;
-        sets.push({
-          exerciseName: name,
-          setKind: 'strength',
-          reps: Number(m[3]),
-          weight: Number(m[1]),
-          weightUnit: m[2] && /^kg/i.test(m[2]) ? 'kg' : 'lb',
-          distance: null,
-          distanceUnit: null,
-          durationSec: null,
-          rpe: null,
-          notes: '',
-        });
-      }
-      continue;
-    }
-    const bodyweight = chunk.match(/^(\d+)\s+(.+)$/i);
-    if (bodyweight) {
-      sets.push({
-        exerciseName: canonicalExerciseName(bodyweight[2]) || bodyweight[2].trim(),
-        setKind: 'bodyweight',
-        reps: Number(bodyweight[1]),
-        weight: null,
-        weightUnit: null,
-        distance: null,
-        distanceUnit: null,
-        durationSec: null,
-        rpe: null,
-        notes: '',
-      });
-      continue;
-    }
-    sets.push({
-      exerciseName: canonicalExerciseName(chunk) || chunk,
-      setKind: 'other',
-      reps: null,
-      weight: null,
-      weightUnit: null,
-      distance: null,
-      distanceUnit: null,
-      durationSec: null,
-      rpe: null,
-      notes: '',
-    });
-  }
-  return {
-    title: sets[0]?.exerciseName || 'Workout',
-    notes: '',
-    workoutType: 'mixed',
-    sets,
-    source: 'fallback',
-  };
-}
-
-function fallbackParsePlan(text) {
-  const items = String(text || '')
-    .split(/\n+/)
-    .map((l) => l.replace(/^[-*•\d.\)\s]+/, '').trim())
-    .filter(Boolean)
-    .map((line) => ({
-      exerciseName: canonicalExerciseName(line) || line,
-      notes: '',
-      target: line,
-    }));
-  return {
-    name: items[0]?.exerciseName || 'Plan',
-    notes: '',
-    items,
-    source: 'fallback',
-  };
-}
-
 /** @type {Map<string, { id: number, name: string, nameKey: string }>} */
 const exercises = new Map();
 let nextExerciseId = 1;
@@ -414,12 +329,17 @@ export function handleFitness(req, res, path, method, url, readBody, json, authe
 
   if (method === 'POST' && path === '/api/fitness/parse') {
     return readBody(req).then((body) => {
-      const text = String(body?.text || '');
-      if (body?.kind === 'plan') {
-        json(res, 200, { kind: 'plan', parsed: fallbackParsePlan(text) });
-      } else {
-        json(res, 200, { kind: 'workout', parsed: fallbackParseWorkout(text) });
+      const text = String(body?.text || '').trim();
+      if (!text) {
+        json(res, 400, { error: 'text is required', code: 'empty' });
+        return true;
       }
+      // Local mock has no Workers AI binding — mirror production failure (no heuristic).
+      json(res, 502, {
+        error:
+          'AI formatting is unavailable in the local mock. Your text was kept — enter sets manually, or use a preview deploy with Workers AI.',
+        code: 'ai_missing',
+      });
       return true;
     });
   }
