@@ -90,3 +90,69 @@ export function extractJsonObject(text: string): unknown | null {
     return null;
   }
 }
+
+/** Best-effort finish_reason from OpenAI-style or Workers AI results. */
+export function aiFinishReason(result: unknown): string | null {
+  if (!result || typeof result !== 'object') return null;
+  const rec = result as Record<string, unknown>;
+  const choices = rec['choices'];
+  if (Array.isArray(choices) && choices[0] && typeof choices[0] === 'object') {
+    const reason = (choices[0] as Record<string, unknown>)['finish_reason'];
+    if (typeof reason === 'string') return reason;
+  }
+  const direct = rec['finish_reason'] ?? rec['finishReason'];
+  return typeof direct === 'string' ? direct : null;
+}
+
+/**
+ * True when model text looks like truncated JSON (opened `{` but incomplete).
+ */
+export function isLikelyTruncatedJson(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  if (extractJsonObject(trimmed) != null) return false;
+
+  const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const raw = (fence ? fence[1]! : trimmed).trim();
+  const start = raw.indexOf('{');
+  if (start < 0) return false;
+
+  const slice = raw.slice(start);
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  let sawOpen = false;
+  for (let i = 0; i < slice.length; i++) {
+    const ch = slice[i]!;
+    if (inString) {
+      if (escape) {
+        escape = false;
+        continue;
+      }
+      if (ch === '\\') {
+        escape = true;
+        continue;
+      }
+      if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+    if (ch === '{') {
+      depth += 1;
+      sawOpen = true;
+    } else if (ch === '}') {
+      depth -= 1;
+    }
+  }
+  return sawOpen && (depth !== 0 || inString);
+}
+
+/** True when the AI result or text indicates truncation / incomplete JSON. */
+export function isTruncatedAiResult(result: unknown, text: string): boolean {
+  const reason = aiFinishReason(result);
+  if (reason === 'length' || reason === 'max_tokens') return true;
+  return isLikelyTruncatedJson(text);
+}

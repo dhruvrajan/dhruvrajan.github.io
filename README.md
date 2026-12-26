@@ -91,8 +91,9 @@ Lyrics allowlist never grants fitness access.
 
 | Method | Path | Notes |
 |--------|------|--------|
-| `GET`/`POST` | `/api/fitness/workouts` | List / create |
+| `GET`/`POST` | `/api/fitness/workouts` | List / create (recent history capped) |
 | `GET`/`PATCH`/`DELETE` | `/api/fitness/workouts/:id` | Read / update / delete |
+| `GET` | `/api/fitness/weeks` | Week summary + workouts (`?week=YYYY-MM-DD`, LA Mon–Sun; date-range, not history-capped) |
 | `GET` | `/api/fitness/prs` | Current + history PRs (`?exercise=`) |
 | `GET`/`POST` | `/api/fitness/plans` | List / create plans |
 | `GET`/`PATCH`/`DELETE` | `/api/fitness/plans/:id` | Plan CRUD |

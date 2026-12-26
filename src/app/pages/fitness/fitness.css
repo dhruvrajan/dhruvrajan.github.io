@@ -63,15 +63,15 @@
 
 .fit-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.35rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.2rem;
   margin: 0 0 1rem;
   position: sticky;
   top: 0;
   z-index: 2;
   padding: 0.35rem 0;
-  background: color-mix(in srgb, var(--fit-bg) 88%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--fit-bg) 96%, white);
+  backdrop-filter: blur(10px);
   animation: fit-rise 480ms ease-out 40ms both;
 }
 
@@ -80,8 +80,8 @@
   text-decoration: none;
   color: var(--fit-muted);
   font-weight: 600;
-  font-size: 0.92rem;
-  padding: 0.55rem 0.25rem;
+  font-size: 0.82rem;
+  padding: 0.55rem 0.1rem;
   border-bottom: 2px solid transparent;
   touch-action: manipulation;
 }
@@ -371,8 +371,112 @@
   }
 }
 
+.fit-week-nav {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr 2.6rem;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  padding: 0.35rem 0 0.75rem;
+  border-bottom: 1px solid var(--fit-line);
+}
+
+.fit-week-nav__btn {
+  font-size: 1.5rem;
+  line-height: 1;
+  min-width: 2.6rem;
+  min-height: 2.6rem;
+  padding: 0;
+}
+
+.fit-week-nav__label {
+  text-align: center;
+}
+
+.fit-week-nav__range {
+  margin: 0;
+  font-family: var(--fit-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.fit-linkish {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fit-accent);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.15rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.fit-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.fit-stats > div {
+  padding: 0.55rem 0.45rem;
+  border-bottom: 1px solid var(--fit-line);
+}
+
+.fit-stats dt {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fit-muted);
+}
+
+.fit-stats dd {
+  margin: 0.2rem 0 0;
+  font-family: var(--fit-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.fit-week-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  margin: 0 0 0.85rem;
+}
+
+.fit-week-block {
+  margin: 1rem 0 0;
+}
+
+.fit-week-block h3 {
+  margin: 0;
+  font-family: var(--fit-display);
+  font-size: 1.05rem;
+}
+
+.fit-week-exercises {
+  margin: 0.4rem 0 0;
+  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
 @media (min-width: 640px) {
   .fit-set__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .fit-tabs a {
+    font-size: 0.92rem;
+  }
+
+  .fit-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }

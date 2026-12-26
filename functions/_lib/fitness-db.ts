@@ -4,6 +4,15 @@
  */
 import { canonicalExerciseName, exerciseNameKey } from '../../shared/fitness-exercises';
 import { toLb, toMeters, type DistanceUnit, type WeightUnit } from '../../shared/fitness-units';
+import {
+  compareYmd,
+  parseYmd,
+  shiftWeekStart,
+  summarizeWeek,
+  weekBoundsFor,
+  weekStartForInstant,
+  type WeekSummary,
+} from '../../shared/fitness-weeks';
 
 export type WorkoutType = 'strength' | 'bodyweight' | 'crossfit' | 'cardio' | 'mixed';
 export type SetKind = 'strength' | 'bodyweight' | 'cardio' | 'amrap' | 'for_time' | 'other';
@@ -1219,4 +1228,157 @@ export async function deletePlan(
     .run();
   await db.prepare('delete from fitness_plans where id = ?').bind(id).run();
   return { ok: true };
+}
+
+export interface WeekDetailDto {
+  summary: WeekSummary;
+  workouts: WorkoutDto[];
+  prs: PrDto[];
+  /** Monday YYYY-MM-DD of the earliest logged workout's week (null if none). */
+  earliestWeek: string | null;
+  /** Monday YYYY-MM-DD of the current week in America/Los_Angeles. */
+  currentWeek: string;
+  /** Previous calendar week (null when at earliestWeek or no history). */
+  prevWeek: string | null;
+  /** Next calendar week (null when at current week — no future weeks). */
+  nextWeek: string | null;
+}
+
+async function earliestWorkoutPerformedAt(db: D1Database): Promise<string | null> {
+  const row = await db
+    .prepare(
+      `select performed_at from fitness_workouts
+       order by performed_at asc, created_at asc
+       limit 1`,
+    )
+    .first<{ performed_at: string }>();
+  return row?.performed_at || null;
+}
+
+async function listWorkoutsInRange(
+  db: D1Database,
+  startIso: string,
+  endIso: string,
+): Promise<WorkoutDto[]> {
+  // Date-range query — not capped by the recent-history list limit.
+  const rows = await db
+    .prepare(
+      `select id, performed_at, title, notes, raw_text, workout_type, plan_id, created_at, updated_at
+       from fitness_workouts
+       where performed_at >= ? and performed_at < ?
+       order by performed_at desc, created_at desc`,
+    )
+    .bind(startIso, endIso)
+    .all<{
+      id: string;
+      performed_at: string;
+      title: string;
+      notes: string;
+      raw_text: string;
+      workout_type: WorkoutType;
+      plan_id: string | null;
+      created_at: string;
+      updated_at: string;
+    }>();
+
+  const out: WorkoutDto[] = [];
+  for (const row of rows.results || []) {
+    out.push(await toWorkoutDto(db, row));
+  }
+  return out;
+}
+
+async function listPrsInRange(
+  db: D1Database,
+  startIso: string,
+  endIso: string,
+): Promise<PrDto[]> {
+  const rows = await db
+    .prepare(
+      `select p.id, p.exercise_id, e.name as exercise_name, p.workout_id, p.set_id,
+              p.pr_kind, p.reps, p.weight, p.weight_unit, p.distance, p.distance_unit,
+              p.duration_sec, p.achieved_at
+       from fitness_prs p
+       join fitness_exercises e on e.id = p.exercise_id
+       where p.achieved_at >= ? and p.achieved_at < ?
+       order by p.achieved_at asc, p.id asc`,
+    )
+    .bind(startIso, endIso)
+    .all<{
+      id: number;
+      exercise_id: number;
+      exercise_name: string;
+      workout_id: string;
+      set_id: number | null;
+      pr_kind: PrKind;
+      reps: number | null;
+      weight: number | null;
+      weight_unit: WeightUnit | null;
+      distance: number | null;
+      distance_unit: DistanceUnit | null;
+      duration_sec: number | null;
+      achieved_at: string;
+    }>();
+  return (rows.results || []).map(prDtoFromRow);
+}
+
+/**
+ * Week-by-week training summary. `week` is any YYYY-MM-DD in the target week
+ * (snapped to Monday). Omitting it uses the current LA week.
+ */
+export async function getWeekDetail(
+  db: D1Database,
+  week: string | null | undefined,
+): Promise<WeekDetailDto | { error: string; status: number }> {
+  if (week != null && week !== '' && !parseYmd(week)) {
+    return { error: 'invalid week', status: 400 };
+  }
+
+  const now = new Date();
+  const currentWeek = weekStartForInstant(now);
+  const bounds = weekBoundsFor(week && week.trim() ? week.trim() : currentWeek);
+
+  // Do not allow browsing future weeks past the current week.
+  const effectiveStart =
+    compareYmd(bounds.weekStart, currentWeek) > 0 ? currentWeek : bounds.weekStart;
+  const effectiveBounds =
+    effectiveStart === bounds.weekStart ? bounds : weekBoundsFor(effectiveStart);
+
+  const [workouts, prs, earliestAt] = await Promise.all([
+    listWorkoutsInRange(db, effectiveBounds.startIso, effectiveBounds.endIso),
+    listPrsInRange(db, effectiveBounds.startIso, effectiveBounds.endIso),
+    earliestWorkoutPerformedAt(db),
+  ]);
+
+  const earliestWeek = earliestAt ? weekStartForInstant(earliestAt) : null;
+  const summary = summarizeWeek({
+    bounds: effectiveBounds,
+    workouts,
+    prs,
+    now,
+  });
+
+  let prevWeek: string | null = shiftWeekStart(effectiveBounds.weekStart, -1);
+  if (earliestWeek && compareYmd(prevWeek, earliestWeek) < 0) {
+    prevWeek = null;
+  }
+  if (!earliestWeek) {
+    // No history: only the current week exists; no prev.
+    prevWeek = null;
+  }
+
+  let nextWeek: string | null = shiftWeekStart(effectiveBounds.weekStart, 1);
+  if (compareYmd(nextWeek, currentWeek) > 0) {
+    nextWeek = null;
+  }
+
+  return {
+    summary,
+    workouts,
+    prs,
+    earliestWeek,
+    currentWeek,
+    prevWeek,
+    nextWeek,
+  };
 }
