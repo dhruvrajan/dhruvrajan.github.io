@@ -46,6 +46,11 @@ export const routes: Routes = [
     title: 'Fitness · Dhruv',
   },
   {
+    path: 'fitness/weeks',
+    loadComponent: () => import('./pages/fitness/fitness').then((m) => m.FitnessPage),
+    title: 'Weeks · Fitness',
+  },
+  {
     path: 'fitness/history',
     loadComponent: () => import('./pages/fitness/fitness').then((m) => m.FitnessPage),
     title: 'History · Fitness',

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -19,16 +20,20 @@ import {
   WorkoutType,
 } from '../../core/services/fitness.service';
 import {
+  formatDistanceTotal,
+  formatDuration,
   formatFitnessDate,
   formatFitnessDateTime,
   formatPrLine,
   formatSetLine,
+  formatVolume,
+  formatWeekRangeLabel,
   isoToLocalInput,
   localInputToIso,
   prKindLabel,
 } from '../../core/utils/fitness-format';
 
-type Tab = 'log' | 'history' | 'prs' | 'plans';
+type Tab = 'log' | 'weeks' | 'history' | 'prs' | 'plans';
 
 function emptySet(): FitnessSet {
   return {
@@ -62,6 +67,10 @@ export class FitnessPage {
   readonly formatDateTime = formatFitnessDateTime;
   readonly formatSet = formatSetLine;
   readonly formatPr = formatPrLine;
+  readonly formatVol = formatVolume;
+  readonly formatDist = formatDistanceTotal;
+  readonly formatDur = formatDuration;
+  readonly formatWeek = formatWeekRangeLabel;
   readonly prLabel = prKindLabel;
 
   readonly rawText = signal('');
@@ -84,12 +93,16 @@ export class FitnessPage {
   readonly planItems = signal<FitnessPlan['items']>([]);
   readonly editingPlanId = signal<string | null>(null);
   readonly expandedPr = signal<number | null>(null);
+  readonly weekWorkoutsOpen = signal(true);
+  private weekLoadedFor: string | null = null;
 
   readonly workouts = this.fitness.workouts;
   readonly prs = this.fitness.prs;
   readonly plans = this.fitness.plans;
+  readonly week = this.fitness.week;
   readonly error = this.fitness.error;
   readonly loading = this.fitness.loading;
+  readonly weekLoading = this.fitness.weekLoading;
 
   readonly path = toSignal(
     this.router.events.pipe(
@@ -102,10 +115,17 @@ export class FitnessPage {
 
   readonly tab = computed<Tab>(() => {
     const p = this.path() || '/fitness';
+    if (p.startsWith('/fitness/weeks')) return 'weeks';
     if (p.startsWith('/fitness/history')) return 'history';
     if (p.startsWith('/fitness/prs')) return 'prs';
     if (p.startsWith('/fitness/plans')) return 'plans';
     return 'log';
+  });
+
+  readonly weekLabel = computed(() => {
+    const w = this.week();
+    if (!w) return '';
+    return formatWeekRangeLabel(w.summary.weekStart, w.summary.weekEnd);
   });
 
   constructor() {
@@ -114,6 +134,11 @@ export class FitnessPage {
     this.meta.updateTag({ name: 'description', content: 'Private workout log' });
     this.ensureManifest();
     this.registerSw();
+    effect(() => {
+      if (this.tab() === 'weeks') {
+        void this.ensureWeekLoaded();
+      }
+    });
     void this.bootstrap();
   }
 
@@ -123,6 +148,50 @@ export class FitnessPage {
       this.applyPlanQuery();
     } catch {
       /* error signal */
+    }
+  }
+
+  async ensureWeekLoaded(weekStart?: string | null): Promise<void> {
+    if (!weekStart && this.week() && this.weekLoadedFor) return;
+    if (weekStart && this.week()?.summary.weekStart === weekStart) return;
+    try {
+      const detail = await this.fitness.loadWeek(weekStart || undefined);
+      this.weekLoadedFor = detail.summary.weekStart;
+      this.weekWorkoutsOpen.set(true);
+    } catch {
+      /* error signal */
+    }
+  }
+
+  async goPrevWeek(): Promise<void> {
+    const prev = this.week()?.prevWeek;
+    if (!prev) return;
+    await this.ensureWeekLoaded(prev);
+  }
+
+  async goNextWeek(): Promise<void> {
+    const next = this.week()?.nextWeek;
+    if (!next) return;
+    await this.ensureWeekLoaded(next);
+  }
+
+  async goCurrentWeek(): Promise<void> {
+    const cur = this.week()?.currentWeek;
+    await this.ensureWeekLoaded(cur || undefined);
+  }
+
+  toggleWeekWorkouts(): void {
+    this.weekWorkoutsOpen.update((v) => !v);
+  }
+
+  private async refreshWeekQuiet(): Promise<void> {
+    const start = this.week()?.summary.weekStart;
+    if (!start) return;
+    try {
+      const detail = await this.fitness.loadWeek(start);
+      this.weekLoadedFor = detail.summary.weekStart;
+    } catch {
+      /* keep prior */
     }
   }
 
@@ -240,6 +309,7 @@ export class FitnessPage {
       );
       this.resetDraft();
       this.editingId.set(null);
+      void this.refreshWeekQuiet();
     } catch {
       /* error */
     } finally {
@@ -273,6 +343,7 @@ export class FitnessPage {
       await this.fitness.deleteWorkout(w.id);
       if (this.editingId() === w.id) this.resetDraft();
       this.notice.set('Workout deleted.');
+      void this.refreshWeekQuiet();
     } catch {
       /* error */
     }
