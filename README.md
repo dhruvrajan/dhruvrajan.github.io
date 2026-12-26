@@ -96,7 +96,7 @@ Lyrics allowlist never grants fitness access.
 | `GET` | `/api/fitness/prs` | Current + history PRs (`?exercise=`) |
 | `GET`/`POST` | `/api/fitness/plans` | List / create plans |
 | `GET`/`PATCH`/`DELETE` | `/api/fitness/plans/:id` | Plan CRUD |
-| `POST` | `/api/fitness/parse` | AI/heuristic structure `{ text, kind: workout\|plan }` |
+| `POST` | `/api/fitness/parse` | Workers AI structure `{ text, kind: workout\|plan }` (no heuristic fallback) |
 
 Public install assets (no personal data): `/fitness/manifest.webmanifest`,
 `/fitness/icons/*`, `/fitness-sw.js`. Bind Workers AI as `AI` on the Pages

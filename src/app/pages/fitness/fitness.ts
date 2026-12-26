@@ -71,8 +71,9 @@ export class FitnessPage {
   readonly workoutType = signal<WorkoutType>('mixed');
   readonly planId = signal<string | null>(null);
   readonly draftSets = signal<FitnessSet[]>([]);
-  readonly parseSource = signal<'ai' | 'fallback' | null>(null);
+  readonly parseSource = signal<'ai' | null>(null);
   readonly parseBusy = signal(false);
+  readonly parseFailed = signal(false);
   readonly saveBusy = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
@@ -152,16 +153,15 @@ export class FitnessPage {
     if (!text) return;
     this.parseBusy.set(true);
     this.notice.set(null);
+    this.parseFailed.set(false);
     try {
       const parsed = await this.fitness.parseWorkout(text);
       this.applyParsedWorkout(parsed);
-      this.notice.set(
-        parsed.source === 'ai'
-          ? 'Formatted with AI — review before saving.'
-          : 'Used offline formatter — review before saving.',
-      );
+      this.parseFailed.set(false);
+      this.notice.set('Formatted with AI — review before saving.');
     } catch {
-      /* error signal */
+      this.parseFailed.set(true);
+      this.notice.set(null);
     } finally {
       this.parseBusy.set(false);
     }
@@ -185,6 +185,8 @@ export class FitnessPage {
   startManual(): void {
     this.draftSets.set([emptySet()]);
     this.parseSource.set(null);
+    this.parseFailed.set(false);
+    this.fitness.clearError();
     this.notice.set('Manual entry — edit sets below.');
   }
 
@@ -288,6 +290,7 @@ export class FitnessPage {
     this.performedAtLocal.set(isoToLocalInput(new Date().toISOString()));
     this.draftSets.set([]);
     this.parseSource.set(null);
+    this.parseFailed.set(false);
   }
 
   prHintsFor(name: string): string {
@@ -308,18 +311,18 @@ export class FitnessPage {
     const text = this.planRaw().trim();
     if (!text) return;
     this.parseBusy.set(true);
+    this.parseFailed.set(false);
+    this.notice.set(null);
     try {
       const parsed = await this.fitness.parsePlan(text);
       this.planName.set(parsed.name || this.planName());
       this.planNotes.set(parsed.notes || this.planNotes());
       this.planItems.set(parsed.items || []);
-      this.notice.set(
-        parsed.source === 'ai'
-          ? 'Plan formatted with AI — review before saving.'
-          : 'Used offline formatter for plan.',
-      );
+      this.parseFailed.set(false);
+      this.notice.set('Plan formatted with AI — review before saving.');
     } catch {
-      /* error */
+      this.parseFailed.set(true);
+      this.notice.set(null);
     } finally {
       this.parseBusy.set(false);
     }

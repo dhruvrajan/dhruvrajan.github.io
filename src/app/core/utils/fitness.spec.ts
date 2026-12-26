@@ -5,11 +5,8 @@ import {
   isPublicFitnessAssetPath,
   parseFitnessAllowedEmails,
 } from '../../../../shared/fitness-auth';
+import { extractAiResponseText, extractJsonObject } from '../../../../shared/fitness-ai-response';
 import { canonicalExerciseName, exerciseNameKey } from '../../../../shared/fitness-exercises';
-import {
-  fallbackParsePlan,
-  fallbackParseWorkout,
-} from '../../../../shared/fitness-parse-fallback';
 import { toLb, toMeters } from '../../../../shared/fitness-units';
 import { formatPrLine, formatSetLine, localInputToIso } from './fitness-format';
 
@@ -55,23 +52,74 @@ describe('fitness-units', () => {
   });
 });
 
-describe('fitness-parse fallback', () => {
-  it('parses a mixed strength/bodyweight log', () => {
-    const parsed = fallbackParseWorkout('bench 135x8, 155x5, 155x5; 10 pull-ups');
-    expect(parsed.sets.length).toBeGreaterThanOrEqual(4);
-    expect(parsed.sets[0]!.exerciseName.toLowerCase()).toContain('bench');
-    expect(parsed.sets[0]!.weight).toBe(135);
-    expect(parsed.sets[0]!.reps).toBe(8);
-    expect(parsed.sets[0]!.weightUnit).toBe('lb');
-    const pull = parsed.sets.find((s) => s.exerciseName.toLowerCase().includes('pull'));
-    expect(pull?.reps).toBe(10);
-    expect(pull?.weight).toBeNull();
+describe('fitness AI response extraction', () => {
+  const sampleJson = JSON.stringify({
+    title: 'Personal bests',
+    notes: 'Save my personal bests',
+    workoutType: 'strength',
+    sets: [
+      {
+        exerciseName: 'Squat',
+        setKind: 'strength',
+        reps: 8,
+        weight: 265,
+        weightUnit: 'lb',
+        distance: null,
+        distanceUnit: null,
+        durationSec: null,
+        rpe: null,
+        notes: '',
+      },
+    ],
   });
 
-  it('parses a simple plan list', () => {
-    const parsed = fallbackParsePlan('Squat 5x5\nBench 3x8\nRow 3x10');
-    expect(parsed.items.length).toBe(3);
-    expect(parsed.items[0]!.exerciseName.toLowerCase()).toContain('squat');
+  it('reads legacy string response', () => {
+    const text = extractAiResponseText({ response: sampleJson });
+    expect(text).toContain('"Squat"');
+    const json = extractJsonObject(text) as { sets: unknown[] };
+    expect(json.sets).toHaveLength(1);
+  });
+
+  it('reads choices[0].message.content and ignores non-string response object', () => {
+    const text = extractAiResponseText({
+      response: { id: 'resp_1', output: [] },
+      choices: [{ message: { role: 'assistant', content: sampleJson } }],
+    });
+    expect(text).toBe(sampleJson);
+    const json = extractJsonObject(text) as { title: string; sets: Array<{ weight: number }> };
+    expect(json.title).toBe('Personal bests');
+    expect(json.sets[0]!.weight).toBe(265);
+  });
+
+  it('reads gpt-oss style choices-only payload', () => {
+    const text = extractAiResponseText({
+      choices: [{ index: 0, message: { content: sampleJson } }],
+    });
+    expect(extractJsonObject(text)).toMatchObject({ workoutType: 'strength' });
+  });
+
+  it('joins array message content parts', () => {
+    const text = extractAiResponseText({
+      choices: [
+        {
+          message: {
+            content: [{ type: 'text', text: '{"title":"' }, { type: 'text', text: 'A"}' }],
+          },
+        },
+      ],
+    });
+    expect(extractJsonObject(text)).toEqual({ title: 'A' });
+  });
+
+  it('extracts JSON from fenced markdown', () => {
+    const fenced = 'Here you go:\n```json\n' + sampleJson + '\n```\n';
+    expect(extractJsonObject(fenced)).toMatchObject({ title: 'Personal bests' });
+  });
+
+  it('returns empty for unusable payloads', () => {
+    expect(extractAiResponseText({ response: { nested: true } })).toBe('');
+    expect(extractAiResponseText(null)).toBe('');
+    expect(extractJsonObject('not json')).toBeNull();
   });
 });
 

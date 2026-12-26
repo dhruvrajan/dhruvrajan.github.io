@@ -77,14 +77,14 @@ export interface ParsedWorkout {
   notes: string;
   workoutType: WorkoutType;
   sets: FitnessSet[];
-  source: 'ai' | 'fallback';
+  source: 'ai';
 }
 
 export interface ParsedPlan {
   name: string;
   notes: string;
   items: Array<{ exerciseName: string; notes?: string; target?: string }>;
-  source: 'ai' | 'fallback';
+  source: 'ai';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -139,23 +139,35 @@ export class FitnessService {
   }
 
   async parseWorkout(text: string): Promise<ParsedWorkout> {
-    const res = await firstValueFrom(
-      this.http.post<{ kind: string; parsed: ParsedWorkout }>('/api/fitness/parse', {
-        text,
-        kind: 'workout',
-      }),
-    );
-    return res.parsed;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ kind: string; parsed: ParsedWorkout }>('/api/fitness/parse', {
+          text,
+          kind: 'workout',
+        }),
+      );
+      this.errorSig.set(null);
+      return res.parsed;
+    } catch (err) {
+      this.errorSig.set(this.describeError(err, 'AI formatting failed. Your text was kept.'));
+      throw err;
+    }
   }
 
   async parsePlan(text: string): Promise<ParsedPlan> {
-    const res = await firstValueFrom(
-      this.http.post<{ kind: string; parsed: ParsedPlan }>('/api/fitness/parse', {
-        text,
-        kind: 'plan',
-      }),
-    );
-    return res.parsed;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ kind: string; parsed: ParsedPlan }>('/api/fitness/parse', {
+          text,
+          kind: 'plan',
+        }),
+      );
+      this.errorSig.set(null);
+      return res.parsed;
+    } catch (err) {
+      this.errorSig.set(this.describeError(err, 'AI formatting failed. Your text was kept.'));
+      throw err;
+    }
   }
 
   async saveWorkout(input: {
