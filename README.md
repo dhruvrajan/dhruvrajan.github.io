@@ -82,6 +82,29 @@ If the Actions token lacks D1 write scope, create database `dhruv-music-library`
 in the dashboard and bind it to Pages project `dhruv-music` as `LIBRARY_DB`,
 then re-run deploy (or `npm run db:migrate:d1` with Cloudflare credentials).
 
+## Fitness (private)
+
+Private workout log at `/fitness` (PWA). Not linked from public nav. Server
+middleware and `/api/fitness/*` require Cloudflare Access plus
+`FITNESS_ALLOWED_EMAILS` (defaults to `dhruv@krishnaprem.com` when unset).
+Lyrics allowlist never grants fitness access.
+
+| Method | Path | Notes |
+|--------|------|--------|
+| `GET`/`POST` | `/api/fitness/workouts` | List / create |
+| `GET`/`PATCH`/`DELETE` | `/api/fitness/workouts/:id` | Read / update / delete |
+| `GET` | `/api/fitness/prs` | Current + history PRs (`?exercise=`) |
+| `GET`/`POST` | `/api/fitness/plans` | List / create plans |
+| `GET`/`PATCH`/`DELETE` | `/api/fitness/plans/:id` | Plan CRUD |
+| `POST` | `/api/fitness/parse` | AI/heuristic structure `{ text, kind: workout\|plan }` |
+
+Public install assets (no personal data): `/fitness/manifest.webmanifest`,
+`/fitness/icons/*`, `/fitness-sw.js`. Bind Workers AI as `AI` on the Pages
+project (see `wrangler.toml` `[ai]` and `scripts/ensure-ai-binding.py`).
+
+Apply migration `db/migrations/20261226200000_create_fitness.sql` to D1 before
+relying on fitness APIs in production.
+
 ## Architecture
 
 - `src/app/core/` — models, root services (`CatalogService`, `RepertoireService`, `DocumentMetaService`), pure format helpers

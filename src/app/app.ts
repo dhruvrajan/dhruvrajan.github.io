@@ -9,8 +9,13 @@ const NARROW_PATHS = new Set(['/events', '/setlists', '/songs', '/perform']);
 function isNarrowPath(path: string): boolean {
   if (NARROW_PATHS.has(path)) return true;
   if (path === '/lyrics' || path.startsWith('/lyrics/')) return true;
+  if (path === '/fitness' || path.startsWith('/fitness/')) return true;
   if (path.startsWith('/request/')) return true;
   return false;
+}
+
+function isFitnessPath(path: string): boolean {
+  return path === '/fitness' || path.startsWith('/fitness/');
 }
 
 @Component({
@@ -41,5 +46,8 @@ export class App {
     const path = this.url() || '/';
     return path === '/lyrics' || path.startsWith('/lyrics/');
   });
+
+  /** Hide public music chrome for the private fitness PWA shell. */
+  readonly fitnessMode = computed(() => isFitnessPath(this.url() || '/'));
 }
 

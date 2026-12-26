@@ -16,6 +16,13 @@
   max-width: var(--max);
 }
 
+/* Fitness PWA shell — full bleed, no music-site padding. */
+.site-main--fitness {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
 .page-title {
   font-family: var(--font-display);
   font-size: clamp(1.85rem, 3.2vw, 2.4rem);

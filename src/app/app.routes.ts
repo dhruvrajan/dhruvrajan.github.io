@@ -40,6 +40,26 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/lyrics/lyrics').then((m) => m.LyricsPage),
     title: 'Lyrics · Dhruv Rajan',
   },
+  {
+    path: 'fitness',
+    loadComponent: () => import('./pages/fitness/fitness').then((m) => m.FitnessPage),
+    title: 'Fitness · Dhruv',
+  },
+  {
+    path: 'fitness/history',
+    loadComponent: () => import('./pages/fitness/fitness').then((m) => m.FitnessPage),
+    title: 'History · Fitness',
+  },
+  {
+    path: 'fitness/prs',
+    loadComponent: () => import('./pages/fitness/fitness').then((m) => m.FitnessPage),
+    title: 'PRs · Fitness',
+  },
+  {
+    path: 'fitness/plans',
+    loadComponent: () => import('./pages/fitness/fitness').then((m) => m.FitnessPage),
+    title: 'Plans · Fitness',
+  },
   // Legacy static-site URL redirects (bookmarks / external links)
   { path: 'pages/events.html', redirectTo: 'events', pathMatch: 'full' },
   { path: 'pages/setlists.html', redirectTo: 'setlists', pathMatch: 'full' },

@@ -1,5 +1,6 @@
 # Cloudflare Pages + D1 binding for the Angular music site.
 # LIBRARY_DB is also bound on the dhruv-music Pages project (production + preview).
+# AI binding powers /api/fitness/parse (Workers AI); also ensure on the Pages project.
 
 name = "dhruv-music"
 compatibility_date = "2025-11-18"
@@ -9,3 +10,6 @@ pages_build_output_dir = "dist/dhruv-music/browser"
 binding = "LIBRARY_DB"
 database_name = "dhruv-music-library"
 database_id = "0c4e83df-490a-4a96-a788-79b1a084e757"
+
+[ai]
+binding = "AI"
