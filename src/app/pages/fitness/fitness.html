@@ -21,6 +21,7 @@
     <a routerLink="/fitness" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }"
       >Log</a
     >
+    <a routerLink="/fitness/weeks" routerLinkActive="is-active">Weeks</a>
     <a routerLink="/fitness/history" routerLinkActive="is-active">History</a>
     <a routerLink="/fitness/prs" routerLinkActive="is-active">PRs</a>
     <a routerLink="/fitness/plans" routerLinkActive="is-active">Plans</a>
@@ -227,6 +228,154 @@
               {{ saveBusy() ? 'Saving…' : editingId() ? 'Update workout' : 'Save workout' }}
             </button>
           </div>
+        </div>
+      }
+    </section>
+  }
+
+  @if (tab() === 'weeks') {
+    <section class="fit-section" aria-labelledby="fit-weeks-heading">
+      <h2 id="fit-weeks-heading" class="visually-hidden">Weekly training</h2>
+
+      <div class="fit-week-nav" role="navigation" aria-label="Week">
+        <button
+          type="button"
+          class="fit-btn fit-btn--ghost fit-week-nav__btn"
+          (click)="goPrevWeek()"
+          [disabled]="!week()?.prevWeek || weekLoading()"
+          aria-label="Previous week"
+        >
+          ‹
+        </button>
+        <div class="fit-week-nav__label">
+          <p class="fit-week-nav__range">{{ weekLabel() || 'This week' }}</p>
+          @if (week()?.summary.isCurrent) {
+            <p class="fit-muted">Current week</p>
+          } @else if (week()?.currentWeek) {
+            <button type="button" class="fit-linkish" (click)="goCurrentWeek()" [disabled]="weekLoading()">
+              Jump to this week
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          class="fit-btn fit-btn--ghost fit-week-nav__btn"
+          (click)="goNextWeek()"
+          [disabled]="!week()?.nextWeek || weekLoading()"
+          aria-label="Next week"
+        >
+          ›
+        </button>
+      </div>
+
+      @if (weekLoading() && !week()) {
+        <p class="fit-muted">Loading week…</p>
+      }
+
+      @if (week(); as w) {
+        <div class="fit-week-summary" aria-live="polite">
+          <dl class="fit-stats">
+            <div>
+              <dt>Workouts</dt>
+              <dd>{{ w.summary.workoutCount }}</dd>
+            </div>
+            <div>
+              <dt>Sets</dt>
+              <dd>{{ w.summary.setCount }}</dd>
+            </div>
+            <div>
+              <dt>Volume</dt>
+              <dd>{{ formatVol(w.summary.volumeLb, weightUnitPref()) }}</dd>
+            </div>
+            <div>
+              <dt>Distance</dt>
+              <dd>{{ formatDist(w.summary.distanceM) }}</dd>
+            </div>
+            <div>
+              <dt>Duration</dt>
+              <dd>{{ w.summary.durationSec ? formatDur(w.summary.durationSec) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>PRs</dt>
+              <dd>{{ w.summary.prCount }}</dd>
+            </div>
+          </dl>
+
+          @if (w.summary.activities.length) {
+            <p class="fit-week-chips">
+              <span class="fit-muted">Activities</span>
+              @for (a of w.summary.activities; track a) {
+                <span class="fit-pill">{{ a }}</span>
+              }
+            </p>
+          }
+
+          @if (w.summary.exercises.length) {
+            <div class="fit-week-block">
+              <h3>Exercises</h3>
+              <p class="fit-week-exercises">{{ w.summary.exercises.join(' · ') }}</p>
+            </div>
+          } @else if (!w.summary.workoutCount) {
+            <p class="fit-muted">No workouts this week.</p>
+          }
+
+          @if (w.prs.length) {
+            <div class="fit-week-block">
+              <h3>PRs this week</h3>
+              <ul class="fit-mini">
+                @for (p of w.prs; track p.id) {
+                  <li>
+                    <strong>{{ p.exerciseName }}</strong>
+                    <span>{{ prLabel(p.prKind) }}</span>
+                    <span>{{ formatPr(p) }}</span>
+                    <span class="fit-muted">{{ formatDate(p.achievedAt) }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (w.workouts.length) {
+            <div class="fit-week-block">
+              <button type="button" class="fit-card__toggle" (click)="toggleWeekWorkouts()">
+                <h3>Workouts</h3>
+                <span class="fit-muted">{{ weekWorkoutsOpen() ? 'Hide' : 'Show' }}</span>
+              </button>
+              @if (weekWorkoutsOpen()) {
+                <ul class="fit-list fit-list--spaced">
+                  @for (wo of w.workouts; track wo.id) {
+                    <li class="fit-card">
+                      <div class="fit-card__head">
+                        <div>
+                          <h3>{{ wo.title || 'Workout' }}</h3>
+                          <p class="fit-muted">{{ formatDateTime(wo.performedAt) }} · {{ wo.workoutType }}</p>
+                        </div>
+                        <div class="fit-card__actions">
+                          <button type="button" class="fit-btn fit-btn--ghost" (click)="editWorkout(wo)">
+                            Edit
+                          </button>
+                          <button type="button" class="fit-btn fit-btn--ghost" (click)="deleteWorkout(wo)">
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                      <ul class="fit-mini">
+                        @for (s of wo.sets; track s.id) {
+                          <li>
+                            <strong>{{ s.exerciseName }}</strong>
+                            <span>{{ formatSet(s) }}</span>
+                            @if (s.isNewPr) {
+                              <span class="fit-pill">PR</span>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
         </div>
       }
     </section>

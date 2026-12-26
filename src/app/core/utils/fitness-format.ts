@@ -1,6 +1,10 @@
 import type { FitnessPr, FitnessSet, PrKind } from '../services/fitness.service';
+import { fromLb, toMeters } from '../../../../shared/fitness-units';
+import { formatWeekRangeLabel } from '../../../../shared/fitness-weeks';
 
 const LA = 'America/Los_Angeles';
+
+export { formatWeekRangeLabel };
 
 export function formatFitnessDate(iso: string): string {
   try {
@@ -95,6 +99,28 @@ export function prKindLabel(kind: PrKind): string {
     default:
       return kind;
   }
+}
+
+/** Lifting volume for display; prefers lb unless unitPref is kg. */
+export function formatVolume(volumeLb: number, unitPref: 'lb' | 'kg' = 'lb'): string {
+  if (!Number.isFinite(volumeLb) || volumeLb <= 0) return '—';
+  if (unitPref === 'kg') {
+    return `${trimNum(fromLb(volumeLb, 'kg'))} kg`;
+  }
+  return `${trimNum(volumeLb)} lb`;
+}
+
+/** Distance total from meters → mi (default) or km. */
+export function formatDistanceTotal(
+  distanceM: number,
+  unitPref: 'mi' | 'km' = 'mi',
+): string {
+  if (!Number.isFinite(distanceM) || distanceM <= 0) return '—';
+  if (unitPref === 'km') {
+    return `${trimNum(distanceM / 1000)} km`;
+  }
+  const mi = distanceM / (toMeters(1, 'mi') || 1609.344);
+  return `${trimNum(mi)} mi`;
 }
 
 function trimNum(n: number): string {

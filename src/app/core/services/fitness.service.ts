@@ -87,6 +87,32 @@ export interface ParsedPlan {
   source: 'ai' | 'fallback';
 }
 
+export interface FitnessWeekSummary {
+  weekStart: string;
+  weekEnd: string;
+  startIso: string;
+  endIso: string;
+  isCurrent: boolean;
+  workoutCount: number;
+  setCount: number;
+  exercises: string[];
+  activities: WorkoutType[];
+  volumeLb: number;
+  distanceM: number;
+  durationSec: number;
+  prCount: number;
+}
+
+export interface FitnessWeekDetail {
+  summary: FitnessWeekSummary;
+  workouts: FitnessWorkout[];
+  prs: FitnessPr[];
+  earliestWeek: string | null;
+  currentWeek: string;
+  prevWeek: string | null;
+  nextWeek: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FitnessService {
   private readonly http = inject(HttpClient);
@@ -94,15 +120,19 @@ export class FitnessService {
   private readonly workoutsSig = signal<FitnessWorkout[]>([]);
   private readonly prsSig = signal<ExercisePrSummary[]>([]);
   private readonly plansSig = signal<FitnessPlan[]>([]);
+  private readonly weekSig = signal<FitnessWeekDetail | null>(null);
   private readonly errorSig = signal<string | null>(null);
   private readonly busySig = signal(false);
+  private readonly weekBusySig = signal(false);
   private loaded = false;
 
   readonly workouts = this.workoutsSig.asReadonly();
   readonly prs = this.prsSig.asReadonly();
   readonly plans = this.plansSig.asReadonly();
+  readonly week = this.weekSig.asReadonly();
   readonly error = this.errorSig.asReadonly();
   readonly loading = this.busySig.asReadonly();
+  readonly weekLoading = this.weekBusySig.asReadonly();
 
   readonly prByExerciseName = computed(() => {
     const map = new Map<string, ExercisePrSummary>();
@@ -307,6 +337,25 @@ export class FitnessService {
     } catch (err) {
       this.errorSig.set(this.describeError(err, 'Could not delete plan'));
       throw err;
+    }
+  }
+
+  /** Load one LA Mon–Sun week (date-range API; not capped by history limit). */
+  async loadWeek(weekStart?: string | null): Promise<FitnessWeekDetail> {
+    this.weekBusySig.set(true);
+    try {
+      const params = weekStart ? `?week=${encodeURIComponent(weekStart)}` : '';
+      const res = await firstValueFrom(
+        this.http.get<FitnessWeekDetail>(`/api/fitness/weeks${params}`),
+      );
+      this.weekSig.set(res);
+      this.errorSig.set(null);
+      return res;
+    } catch (err) {
+      this.errorSig.set(this.describeError(err, 'Could not load week'));
+      throw err;
+    } finally {
+      this.weekBusySig.set(false);
     }
   }
 

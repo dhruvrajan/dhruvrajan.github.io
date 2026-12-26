@@ -43,6 +43,163 @@ function toLb(weight, unit) {
   return weight;
 }
 
+function toMeters(distance, unit) {
+  if (!Number.isFinite(distance)) return null;
+  if (unit === 'mi') return distance * 1609.344;
+  if (unit === 'km') return distance * 1000;
+  return distance;
+}
+
+const FITNESS_WEEK_TZ = 'America/Los_Angeles';
+const WEEKDAY_TO_MON = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function addCivilDays(year, month, day, delta) {
+  const d = new Date(Date.UTC(year, month - 1, day + delta));
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
+function laWallTimeToUtcIso(year, month, day, hour = 0, minute = 0, second = 0) {
+  let guess = Date.UTC(year, month - 1, day, hour, minute, second);
+  for (let i = 0; i < 3; i++) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: FITNESS_WEEK_TZ,
+      timeZoneName: 'shortOffset',
+      hour12: false,
+    }).formatToParts(new Date(guess));
+    const tz = parts.find((p) => p.type === 'timeZoneName')?.value || 'GMT-8';
+    const off = tz.match(/GMT([+-]\d{1,2})(?::?(\d{2}))?/);
+    let offsetMin = -8 * 60;
+    if (off) {
+      const sign = off[1].startsWith('-') ? -1 : 1;
+      const hours = Math.abs(Number(off[1]));
+      const mins = off[2] ? Number(off[2]) : 0;
+      offsetMin = sign * (hours * 60 + mins);
+    }
+    const next = Date.UTC(year, month - 1, day, hour, minute, second) - offsetMin * 60_000;
+    if (next === guess) break;
+    guess = next;
+  }
+  return new Date(guess).toISOString();
+}
+
+function weekStartForInstant(instant) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: FITNESS_WEEK_TZ,
+    weekday: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(instant));
+  const get = (type) => parts.find((p) => p.type === type)?.value || '0';
+  const offset = WEEKDAY_TO_MON[get('weekday')] ?? 0;
+  const mon = addCivilDays(Number(get('year')), Number(get('month')), Number(get('day')), -offset);
+  return `${mon.year}-${pad2(mon.month)}-${pad2(mon.day)}`;
+}
+
+function weekBoundsFor(weekOrInstant) {
+  let weekStart;
+  if (typeof weekOrInstant === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(weekOrInstant)) {
+    const [y, m, d] = weekOrInstant.split('-').map(Number);
+    const noon = laWallTimeToUtcIso(y, m, d, 12, 0, 0);
+    weekStart = weekStartForInstant(noon);
+  } else {
+    weekStart = weekStartForInstant(weekOrInstant || new Date());
+  }
+  const [ys, ms, ds] = weekStart.split('-').map(Number);
+  const endDay = addCivilDays(ys, ms, ds, 6);
+  const nextMon = addCivilDays(ys, ms, ds, 7);
+  return {
+    weekStart,
+    weekEnd: `${endDay.year}-${pad2(endDay.month)}-${pad2(endDay.day)}`,
+    startIso: laWallTimeToUtcIso(ys, ms, ds, 0, 0, 0),
+    endIso: laWallTimeToUtcIso(nextMon.year, nextMon.month, nextMon.day, 0, 0, 0),
+  };
+}
+
+function shiftWeekStart(weekStart, deltaWeeks) {
+  const [y, m, d] = weekStart.split('-').map(Number);
+  const next = addCivilDays(y, m, d, deltaWeeks * 7);
+  return `${next.year}-${pad2(next.month)}-${pad2(next.day)}`;
+}
+
+function summarizeWeek(bounds, weekWorkouts, weekPrs, now = new Date()) {
+  const currentStart = weekStartForInstant(now);
+  const exercises = new Set();
+  const activities = new Set();
+  let setCount = 0;
+  let volumeLb = 0;
+  let distanceM = 0;
+  let durationSec = 0;
+  for (const w of weekWorkouts) {
+    activities.add(w.workoutType);
+    for (const s of w.sets || []) {
+      setCount += 1;
+      if (s.exerciseName) exercises.add(s.exerciseName);
+      if (s.weight != null && s.reps != null && s.reps > 0) {
+        const lb = toLb(s.weight, s.weightUnit);
+        if (lb != null) volumeLb += lb * s.reps;
+      }
+      if (s.distance != null) {
+        const meters = toMeters(s.distance, s.distanceUnit);
+        if (meters != null) distanceM += meters;
+      }
+      if (s.durationSec != null && s.durationSec > 0) durationSec += s.durationSec;
+    }
+  }
+  return {
+    weekStart: bounds.weekStart,
+    weekEnd: bounds.weekEnd,
+    startIso: bounds.startIso,
+    endIso: bounds.endIso,
+    isCurrent: bounds.weekStart === currentStart,
+    workoutCount: weekWorkouts.length,
+    setCount,
+    exercises: [...exercises].sort((a, b) => a.localeCompare(b)),
+    activities: [...activities].sort((a, b) => a.localeCompare(b)),
+    volumeLb: Math.round(volumeLb * 100) / 100,
+    distanceM: Math.round(distanceM * 1000) / 1000,
+    durationSec,
+    prCount: weekPrs.length,
+  };
+}
+
+function buildWeekDetail(weekParam) {
+  const now = new Date();
+  const currentWeek = weekStartForInstant(now);
+  let bounds = weekBoundsFor(weekParam || currentWeek);
+  if (bounds.weekStart > currentWeek) bounds = weekBoundsFor(currentWeek);
+  const weekWorkouts = workouts
+    .filter((w) => w.performedAt >= bounds.startIso && w.performedAt < bounds.endIso)
+    .slice()
+    .sort((a, b) => (a.performedAt < b.performedAt ? 1 : -1));
+  const weekPrs = prs
+    .filter((p) => p.achievedAt >= bounds.startIso && p.achievedAt < bounds.endIso)
+    .slice()
+    .sort((a, b) => (a.achievedAt < b.achievedAt ? -1 : 1));
+  const earliestAt = workouts.reduce((min, w) => {
+    if (!min || w.performedAt < min) return w.performedAt;
+    return min;
+  }, null);
+  const earliestWeek = earliestAt ? weekStartForInstant(earliestAt) : null;
+  let prevWeek = shiftWeekStart(bounds.weekStart, -1);
+  if (!earliestWeek || prevWeek < earliestWeek) prevWeek = null;
+  let nextWeek = shiftWeekStart(bounds.weekStart, 1);
+  if (nextWeek > currentWeek) nextWeek = null;
+  return {
+    summary: summarizeWeek(bounds, weekWorkouts, weekPrs, now),
+    workouts: weekWorkouts,
+    prs: weekPrs,
+    earliestWeek,
+    currentWeek,
+    prevWeek,
+    nextWeek,
+  };
+}
+
 function fallbackParseWorkout(text) {
   const sets = [];
   for (const chunk of String(text || '')
@@ -390,6 +547,16 @@ export function handleFitness(req, res, path, method, url, readBody, json, authe
     }
   }
 
+  if (method === 'GET' && path === '/api/fitness/weeks') {
+    const week = url.searchParams.get('week');
+    if (week && !/^\d{4}-\d{2}-\d{2}$/.test(week)) {
+      json(res, 400, { error: 'invalid week' });
+      return true;
+    }
+    json(res, 200, buildWeekDetail(week));
+    return true;
+  }
+
   if (method === 'GET' && path === '/api/fitness/prs') {
     const exercise = url.searchParams.get('exercise');
     const all = summarizePrs();
@@ -473,81 +640,163 @@ export function handleFitness(req, res, path, method, url, readBody, json, authe
   return true;
 }
 
-export function seedFitnessDemo() {
-  const now = new Date().toISOString();
-  const bench = ensureExercise('Bench Press');
-  const pull = ensureExercise('Pull-Up');
-  const w1Sets = [
-    {
-      id: nextSetId++,
-      exerciseId: bench.id,
-      exerciseName: bench.name,
-      sortOrder: 0,
-      setKind: 'strength',
-      reps: 8,
-      weight: 135,
-      weightUnit: 'lb',
-      distance: null,
-      distanceUnit: null,
-      durationSec: null,
-      rpe: null,
-      notes: '',
-    },
-    {
-      id: nextSetId++,
-      exerciseId: bench.id,
-      exerciseName: bench.name,
-      sortOrder: 1,
-      setKind: 'strength',
-      reps: 5,
-      weight: 155,
-      weightUnit: 'lb',
-      distance: null,
-      distanceUnit: null,
-      durationSec: null,
-      rpe: null,
-      notes: '',
-    },
-    {
-      id: nextSetId++,
-      exerciseId: pull.id,
-      exerciseName: pull.name,
-      sortOrder: 2,
-      setKind: 'bodyweight',
-      reps: 10,
-      weight: null,
-      weightUnit: null,
-      distance: null,
-      distanceUnit: null,
-      durationSec: null,
-      rpe: null,
-      notes: '',
-    },
-  ];
-  const w1 = {
-    id: randomUUID(),
-    performedAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-    title: 'Push day',
+function makeSet(exercise, partial) {
+  return {
+    id: nextSetId++,
+    exerciseId: exercise.id,
+    exerciseName: exercise.name,
+    sortOrder: 0,
+    setKind: 'strength',
+    reps: null,
+    weight: null,
+    weightUnit: null,
+    distance: null,
+    distanceUnit: null,
+    durationSec: null,
+    rpe: null,
     notes: '',
-    rawText: 'bench 135x8, 155x5; 10 pull-ups',
-    workoutType: 'strength',
-    planId: null,
-    sets: w1Sets,
-    newPrs: [],
-    createdAt: now,
-    updatedAt: now,
+    ...partial,
   };
-  const inserted = w1.sets.map((s) => ({
+}
+
+function finalizeWorkout(workout) {
+  const inserted = workout.sets.map((s) => ({
     id: s.id,
     set: {
       ...s,
       exercise: exercises.get(exerciseNameKey(s.exerciseName)),
     },
   }));
-  w1.newPrs = detectPrs(w1, inserted);
-  const prSetIds = new Set(w1.newPrs.map((p) => p.setId));
-  w1.sets = w1.sets.map((s) => ({ ...s, isNewPr: prSetIds.has(s.id) }));
-  workouts = [w1];
+  workout.newPrs = detectPrs(workout, inserted);
+  const prSetIds = new Set(workout.newPrs.map((p) => p.setId));
+  workout.sets = workout.sets.map((s, i) => ({
+    ...s,
+    sortOrder: i,
+    isNewPr: prSetIds.has(s.id),
+  }));
+  return workout;
+}
+
+export function seedFitnessDemo() {
+  const now = new Date().toISOString();
+  const bench = ensureExercise('Bench Press');
+  const pull = ensureExercise('Pull-Up');
+  const squat = ensureExercise('Back Squat');
+  const run = ensureExercise('Run');
+  const bike = ensureExercise('Bike');
+  const hike = ensureExercise('Hike');
+  const thruster = ensureExercise('Thruster');
+
+  const daysAgo = (n, hour = 9) => {
+    const d = new Date(Date.now() - 86400000 * n);
+    // Keep seed times in the afternoon UTC so LA civil dates stay stable in screenshots
+    d.setUTCHours(hour + 8, 0, 0, 0);
+    return d.toISOString();
+  };
+
+  const w1 = finalizeWorkout({
+    id: randomUUID(),
+    performedAt: daysAgo(2),
+    title: 'Push day',
+    notes: '',
+    rawText: 'bench 135x8, 155x5; 10 pull-ups',
+    workoutType: 'strength',
+    planId: null,
+    sets: [
+      makeSet(bench, { setKind: 'strength', reps: 8, weight: 135, weightUnit: 'lb' }),
+      makeSet(bench, { setKind: 'strength', reps: 5, weight: 155, weightUnit: 'lb' }),
+      makeSet(pull, { setKind: 'bodyweight', reps: 10 }),
+    ],
+    newPrs: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const w2 = finalizeWorkout({
+    id: randomUUID(),
+    performedAt: daysAgo(1, 7),
+    title: 'Morning run',
+    notes: '',
+    rawText: 'run 3.2 mi 32:00',
+    workoutType: 'cardio',
+    planId: null,
+    sets: [
+      makeSet(run, {
+        setKind: 'cardio',
+        distance: 3.2,
+        distanceUnit: 'mi',
+        durationSec: 32 * 60,
+      }),
+    ],
+    newPrs: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const w3 = finalizeWorkout({
+    id: randomUUID(),
+    performedAt: daysAgo(4),
+    title: 'CrossFit Fran',
+    notes: '',
+    rawText: '21-15-9 thrusters + pull-ups',
+    workoutType: 'crossfit',
+    planId: null,
+    sets: [
+      makeSet(thruster, { setKind: 'for_time', reps: 21, weight: 95, weightUnit: 'lb' }),
+      makeSet(pull, { setKind: 'for_time', reps: 21 }),
+      makeSet(thruster, { setKind: 'for_time', reps: 15, weight: 95, weightUnit: 'lb' }),
+      makeSet(pull, { setKind: 'for_time', reps: 15 }),
+    ],
+    newPrs: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const w4 = finalizeWorkout({
+    id: randomUUID(),
+    performedAt: daysAgo(9),
+    title: 'Legs + hike',
+    notes: '',
+    rawText: 'squat 185x5; hike 4 mi',
+    workoutType: 'mixed',
+    planId: null,
+    sets: [
+      makeSet(squat, { setKind: 'strength', reps: 5, weight: 185, weightUnit: 'lb' }),
+      makeSet(squat, { setKind: 'strength', reps: 5, weight: 185, weightUnit: 'lb' }),
+      makeSet(hike, {
+        setKind: 'cardio',
+        distance: 4,
+        distanceUnit: 'mi',
+        durationSec: 75 * 60,
+      }),
+    ],
+    newPrs: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const w5 = finalizeWorkout({
+    id: randomUUID(),
+    performedAt: daysAgo(12, 17),
+    title: 'Evening bike',
+    notes: '',
+    rawText: 'bike 12 mi',
+    workoutType: 'cardio',
+    planId: null,
+    sets: [
+      makeSet(bike, {
+        setKind: 'cardio',
+        distance: 12,
+        distanceUnit: 'mi',
+        durationSec: 48 * 60,
+      }),
+    ],
+    newPrs: [],
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  workouts = [w2, w1, w3, w4, w5];
 
   plans = [
     {
