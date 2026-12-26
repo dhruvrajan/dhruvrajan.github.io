@@ -49,7 +49,16 @@ export class DocumentMetaService {
   private applyDescription(path: string): void {
     let key = path;
     if (path === '/lyrics' || path.startsWith('/lyrics/')) key = '/lyrics';
+    else if (path === '/fitness' || path.startsWith('/fitness/')) key = '/fitness';
     else if (path.startsWith('/request/')) key = '/request';
+
+    if (key === '/fitness') {
+      this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+      this.meta.updateTag({ name: 'description', content: 'Private workout log' });
+      return;
+    }
+
+    this.meta.removeTag('name="robots"');
     const description =
       PAGE_DESCRIPTIONS[key] ??
       (key === '/request'

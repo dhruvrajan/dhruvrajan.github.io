@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var CACHE = "lyrics-shell-v13";
+  var CACHE = "lyrics-shell-v14";
   var SHELL = [
     "/",
     "/lyrics",
@@ -33,6 +33,15 @@
   /** Audience request SPA routes — never cache as offline shell. */
   function isRequestAppPath(pathname) {
     return pathname === "/request" || pathname.indexOf("/request/") === 0;
+  }
+
+  /** Private fitness PWA — never intercept or cache. */
+  function isFitnessPath(pathname) {
+    return (
+      pathname === "/fitness" ||
+      pathname.indexOf("/fitness/") === 0 ||
+      pathname === "/fitness-sw.js"
+    );
   }
 
   function isEncSong(url) {
@@ -70,7 +79,7 @@
       var u = new URL(url, self.location.origin);
       if (u.origin !== self.location.origin) return false;
       var p = u.pathname;
-      if (isLyricsApi(p) || isLibraryApi(p) || isRequestAppPath(p)) return false;
+      if (isLyricsApi(p) || isLibraryApi(p) || isRequestAppPath(p) || isFitnessPath(p)) return false;
       if (SHELL.indexOf(p) !== -1) return true;
       if (p === "/lyrics-sw.js") return true;
       if (p.indexOf("/assets/css/") === 0) return true;
@@ -192,8 +201,15 @@
       return;
     }
 
-    // Never intercept passphrase, library/performance APIs, or /request pages.
-    if (isLyricsApi(pathname) || isLibraryApi(pathname) || isRequestAppPath(pathname)) return;
+    // Never intercept passphrase, library/performance APIs, /request, or fitness.
+    if (
+      isLyricsApi(pathname) ||
+      isLibraryApi(pathname) ||
+      isRequestAppPath(pathname) ||
+      isFitnessPath(pathname)
+    ) {
+      return;
+    }
 
     var enc = isEncSong(req.url);
     if (!isShellAsset(req.url) && !enc) return;

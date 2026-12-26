@@ -7,8 +7,13 @@
  * Then: ng serve (proxy /api → this server via --proxy-config if configured)
  */
 import http from 'node:http';
+import { handleFitness, seedFitnessDemo } from './mock-fitness-store.mjs';
 
 const port = Number(process.env.MOCK_LIBRARY_PORT || 8788);
+
+if (process.env.MOCK_FITNESS_SEED !== '0') {
+  seedFitnessDemo();
+}
 
 let nextSongId = 1;
 /** @type {Map<string, { songId: number, slug: string, title?: string, artist?: string, dontKnowYet: boolean }>} */
@@ -106,6 +111,20 @@ const server = http.createServer(async (req, res) => {
       setlists: state.setlists,
       dontKnowYet: dontKnowYetList(),
     });
+  }
+
+  // Fitness APIs fail closed when signed out (unlike GET /api/library).
+  if (path.startsWith('/api/fitness')) {
+    return handleFitness(
+      req,
+      res,
+      path,
+      method,
+      url,
+      readBody,
+      json,
+      state.authenticated,
+    );
   }
 
   if (!state.authenticated) return json(res, 401, { error: 'unauthorized' });

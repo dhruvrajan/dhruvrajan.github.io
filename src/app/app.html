@@ -1,54 +1,63 @@
-<header class="site-header">
-  <div class="site-header__inner">
-    <a class="site-logo" routerLink="/">Dhruv Rajan</a>
-    <nav class="site-nav" aria-label="Primary">
-      <a
-        routerLink="/"
-        routerLinkActive="is-active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-        >Home</a
-      >
-      <a routerLink="/events" routerLinkActive="is-active" ariaCurrentWhenActive="page"
-        >Past Performances</a
-      >
-      <a routerLink="/setlists" routerLinkActive="is-active" ariaCurrentWhenActive="page"
-        >Setlists</a
-      >
-      @if (library.authenticated()) {
-        <a routerLink="/perform" routerLinkActive="is-active" ariaCurrentWhenActive="page"
-          >Perform</a
+@if (!fitnessMode()) {
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-logo" routerLink="/">Dhruv Rajan</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a
+          routerLink="/"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          >Home</a
         >
-      }
-      <a routerLink="/songs" routerLinkActive="is-active" ariaCurrentWhenActive="page"
-        >Songs by Artist</a
-      >
-      <a
-        href="/lyrics"
-        [class.is-active]="lyricsActive()"
-        [attr.aria-current]="lyricsActive() ? 'page' : null"
-        >Lyrics</a
-      >
-      @if (!library.authenticated()) {
-        <a class="site-nav__signin" [href]="library.signInHref()">Sign in</a>
-      }
-    </nav>
-  </div>
-</header>
+        <a routerLink="/events" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+          >Past Performances</a
+        >
+        <a routerLink="/setlists" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+          >Setlists</a
+        >
+        @if (library.authenticated()) {
+          <a routerLink="/perform" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+            >Perform</a
+          >
+        }
+        <a routerLink="/songs" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+          >Songs by Artist</a
+        >
+        <a
+          href="/lyrics"
+          [class.is-active]="lyricsActive()"
+          [attr.aria-current]="lyricsActive() ? 'page' : null"
+          >Lyrics</a
+        >
+        @if (!library.authenticated()) {
+          <a class="site-nav__signin" [href]="library.signInHref()">Sign in</a>
+        }
+      </nav>
+    </div>
+  </header>
+}
 
-<main class="site-main" [class.page-narrow]="narrow()" id="main">
+<main
+  class="site-main"
+  [class.page-narrow]="narrow()"
+  [class.site-main--fitness]="fitnessMode()"
+  id="main"
+>
   <router-outlet />
 </main>
 
-<footer class="site-footer">
-  <p>
-    <a href="mailto:dhruv@krishnaprem.com">dhruv@krishnaprem.com</a>
-    ·
-    <a href="https://www.youtube.com/channel/UCa_LjjQKzbIQUqj-WOH1m7Q" rel="noopener noreferrer"
-      >YouTube</a
-    >
-    ·
-    <a href="https://soundcloud.com/dhruv-rajan" rel="noopener noreferrer">SoundCloud</a>
-  </p>
-  <p>&copy; {{ year }} Dhruv Rajan</p>
-</footer>
+@if (!fitnessMode()) {
+  <footer class="site-footer">
+    <p>
+      <a href="mailto:dhruv@krishnaprem.com">dhruv@krishnaprem.com</a>
+      ·
+      <a href="https://www.youtube.com/channel/UCa_LjjQKzbIQUqj-WOH1m7Q" rel="noopener noreferrer"
+        >YouTube</a
+      >
+      ·
+      <a href="https://soundcloud.com/dhruv-rajan" rel="noopener noreferrer">SoundCloud</a>
+    </p>
+    <p>&copy; {{ year }} Dhruv Rajan</p>
+  </footer>
+}
