@@ -633,6 +633,9 @@ export const SETLISTS = [
         "title": "Nowhere Man"
       },
       {
+        "title": "Hey Jude"
+      },
+      {
         "title": "Norwegian Wood (This Bird Has Flown)"
       },
       {
@@ -640,9 +643,6 @@ export const SETLISTS = [
       },
       {
         "title": "Minstrel in the Gallery"
-      },
-      {
-        "title": "Hey Jude"
       },
       {
         "title": "Aqualung (Acoustic)"
